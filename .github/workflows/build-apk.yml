@@ -1,0 +1,108 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'index.html'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'icon-*.png'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare web assets (www)
+        run: |
+          mkdir -p www
+          cp index.html www/
+          [ -f manifest.json ] && cp manifest.json www/ || true
+          [ -f sw.js ] && cp sw.js www/ || true
+          [ -f icon.svg ] && cp icon.svg www/ || true
+          [ -f icon-192.png ] && cp icon-192.png www/ || true
+          [ -f icon-512.png ] && cp icon-512.png www/ || true
+          [ -f apple-touch-icon.png ] && cp apple-touch-icon.png www/ || true
+
+      - name: Install dependencies & Add Android platform
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply custom app icon & deep-link scheme
+        run: |
+          python3 -c "import PIL" 2>/dev/null || pip3 install --break-system-packages pillow || pip3 install pillow
+          python3 - << 'EOF'
+          import os, shutil
+          from PIL import Image
+
+          if os.path.exists("icon-512.png"):
+              res_dir = "android/app/src/main/res"
+              anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+              if os.path.exists(anydpi):
+                  shutil.rmtree(anydpi)
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              src = Image.open("icon-512.png").convert("RGBA")
+              for folder, px in sizes.items():
+                  d = os.path.join(res_dir, folder)
+                  os.makedirs(d, exist_ok=True)
+                  resized = src.resize((px, px), Image.LANCZOS)
+                  resized.save(os.path.join(d, "ic_launcher.png"), "PNG")
+                  resized.save(os.path.join(d, "ic_launcher_round.png"), "PNG")
+                  resized.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG")
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              xml = f.read()
+          intent_block = '''
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mycarbook" />
+            </intent-filter>
+          '''
+          if 'android:scheme="mycarbook"' not in xml:
+              xml = xml.replace("</activity>", intent_block + "\n        </activity>", 1)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+          EOF
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-carbook-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
