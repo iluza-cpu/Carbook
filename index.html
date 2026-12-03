@@ -107,8 +107,107 @@
     max-width: 480px;
     margin: 0 auto;
     min-height: 100vh;
-    padding: calc(14px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    padding: max(22px, calc(16px + env(safe-area-inset-top))) 16px calc(92px + env(safe-area-inset-bottom));
     position: relative;
+    transition: max-width 0.25s ease;
+  }
+
+  /* Icon Picker Grid */
+  .icon-picker {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+    max-height: 184px;
+    overflow-y: auto;
+    padding: 4px 2px;
+  }
+  .icon-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 4px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: var(--input-bg);
+    color: var(--text-sub);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .icon-opt .em { font-size: 20px; line-height: 1.1; }
+  .icon-opt .lb { font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .icon-opt.active {
+    border-color: var(--accent);
+    background: rgba(52, 232, 158, 0.18);
+    color: var(--text-main);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .cons-type-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--input-bg);
+    color: var(--text-sub);
+    margin-left: 4px;
+  }
+
+  /* Home Split Layout (Default single column on narrow screens) */
+  .home-split-grid {
+    display: block;
+  }
+  .home-split-right {
+    display: none;
+  }
+
+  /* Foldable Unfolded / Tablet Wide Layout */
+  @media (min-width: 680px) {
+    .app-shell {
+      max-width: 1040px;
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+    .bottom-nav {
+      max-width: 1040px;
+    }
+    .fab {
+      right: max(24px, calc(50% - 496px));
+    }
+    .home-top-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+    .home-top-grid .summary-card {
+      margin-bottom: 0;
+    }
+    .home-top-grid .quick-row {
+      margin-bottom: 0;
+      grid-template-columns: 1fr 1fr;
+      align-content: stretch;
+    }
+    .home-top-grid .quick-btn {
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13.5px;
+      padding: 12px 10px;
+    }
+    .home-split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .home-split-right {
+      display: block;
+    }
+    .home-split-col {
+      min-width: 0;
+    }
   }
 
   /* Glass Card */
@@ -953,25 +1052,6 @@
 
   <!-- TAB 1: HOME -->
   <section id="tab-home" class="tab-page active">
-    <!-- Summary Card -->
-    <div class="glass summary-card">
-      <div class="summary-col">
-        <div class="summary-label-row">
-          <span>누적 주행거리</span>
-          <button class="edit-mini" onclick="openOdoModal()">✎ 수정</button>
-        </div>
-        <div id="homeOdo" class="summary-big">0 km</div>
-        <div class="summary-sub">누적 연비: <strong id="homeAvgEff" class="eff">-- km/L</strong></div>
-      </div>
-      <div class="summary-col">
-        <div class="summary-label-row">
-          <span>당월 주행거리</span>
-        </div>
-        <div id="homeMonthDist" class="summary-big">0 km</div>
-        <div class="summary-sub"><span id="homeMonthLabel">이번달</span> 지출: <strong id="homeMonthCost" class="cost">0원</strong></div>
-      </div>
-    </div>
-
     <!-- Auto Fuel Detection Card (Shown when MacroDroid URL param or test triggered) -->
     <div id="autoDetectCard" class="glass detect-card" style="display:none;">
       <div class="detect-top">
@@ -985,18 +1065,60 @@
       <button class="detect-cta" onclick="openFuelFromDetect()">⚡ 바로 기록하기 (현재 주행거리 입력)</button>
     </div>
 
-    <!-- Quick Action Row -->
-    <div class="quick-row">
-      <button class="quick-btn primary" onclick="openRecordModal('fuel')">⛽ 빠른 주유 기록</button>
-      <button class="quick-btn" onclick="openSmsModal()">📋 결제문자 자동입력</button>
+    <!-- Top Dashboard Row (Stacked on phone, side-by-side on unfolded foldable) -->
+    <div class="home-top-grid">
+      <!-- Summary Card -->
+      <div class="glass summary-card">
+        <div class="summary-col">
+          <div class="summary-label-row">
+            <span>누적 주행거리</span>
+            <button class="edit-mini" onclick="openOdoModal()">✎ 수정</button>
+          </div>
+          <div id="homeOdo" class="summary-big">0 km</div>
+          <div class="summary-sub">누적 연비: <strong id="homeAvgEff" class="eff">-- km/L</strong></div>
+        </div>
+        <div class="summary-col">
+          <div class="summary-label-row">
+            <span>당월 주행거리</span>
+          </div>
+          <div id="homeMonthDist" class="summary-big">0 km</div>
+          <div class="summary-sub"><span id="homeMonthLabel">이번달</span> 지출: <strong id="homeMonthCost" class="cost">0원</strong></div>
+        </div>
+      </div>
+
+      <!-- Quick Action Row -->
+      <div class="quick-row">
+        <button class="quick-btn primary" onclick="openRecordModal('fuel')">⛽ 빠른 주유 기록</button>
+        <button class="quick-btn" onclick="openSmsModal()">📋 결제문자 자동입력</button>
+      </div>
     </div>
 
-    <!-- Consumables Preview -->
-    <div class="sec-header">
-      <div class="sec-title">소모품 관리</div>
-      <button class="pill-btn" onclick="openConsModal()">+ 추가/관리</button>
+    <!-- Bottom Split Grid (Left: 소모품/정기관리 | Right: 최근 기록 on Foldable) -->
+    <div class="home-split-grid">
+      <div class="home-split-col">
+        <div class="sec-header">
+          <div class="sec-title">소모품 · 정기관리</div>
+          <button class="pill-btn" onclick="openConsModal()">+ 항목 추가</button>
+        </div>
+        <div id="homeConsList" class="cons-list"></div>
+      </div>
+
+      <div class="home-split-col home-split-right">
+        <div class="sec-header">
+          <div class="sec-title">최근 기록</div>
+          <button class="pill-btn" onclick="openRecordModal('repair')">+ 수리/지출 기록</button>
+        </div>
+        <div class="filter-row" id="homeRecFilters">
+          <button class="chip active" data-cat="all" onclick="setRecFilter('all')">전체</button>
+          <button class="chip" data-cat="fuel" onclick="setRecFilter('fuel')">⛽ 주유</button>
+          <button class="chip" data-cat="maint" onclick="setRecFilter('maint')">🛢️ 소모품</button>
+          <button class="chip" data-cat="repair" onclick="setRecFilter('repair')">🔧 일반수리</button>
+          <button class="chip" data-cat="wash" onclick="setRecFilter('wash')">🧽 세차</button>
+          <button class="chip" data-cat="fixed" onclick="setRecFilter('fixed')">🛡️ 보험/세금</button>
+        </div>
+        <div id="homeSplitRecList" class="rec-list"></div>
+      </div>
     </div>
-    <div id="homeConsList" class="cons-list"></div>
   </section>
 
   <!-- TAB 2: RECORDS -->
@@ -1004,9 +1126,10 @@
     <div class="filter-row" id="recFilters">
       <button class="chip active" data-cat="all" onclick="setRecFilter('all')">전체</button>
       <button class="chip" data-cat="fuel" onclick="setRecFilter('fuel')">⛽ 주유</button>
-      <button class="chip" data-cat="maint" onclick="setRecFilter('maint')">🔧 정비</button>
-      <button class="chip" data-cat="wash" onclick="setRecFilter('wash')">🧽 세차/유지</button>
-      <button class="chip" data-cat="fixed" onclick="setRecFilter('fixed')">📄 고정비</button>
+      <button class="chip" data-cat="maint" onclick="setRecFilter('maint')">🛢️ 소모품</button>
+      <button class="chip" data-cat="repair" onclick="setRecFilter('repair')">🔧 일반수리</button>
+      <button class="chip" data-cat="wash" onclick="setRecFilter('wash')">🧽 세차/관리</button>
+      <button class="chip" data-cat="fixed" onclick="setRecFilter('fixed')">🛡️ 보험/세금</button>
     </div>
     <input type="text" id="recSearch" class="search-input" placeholder="주유소, 정비 항목, 메모 검색..." oninput="renderRecords()" />
     <div id="recList" class="rec-list"></div>
@@ -1201,9 +1324,10 @@
         <label>구분</label>
         <select id="recCategory" onchange="toggleFuelFields()">
           <option value="fuel">⛽ 주유</option>
-          <option value="maint">🔧 정비/교체</option>
-          <option value="wash">🧽 세차/유지</option>
-          <option value="fixed">📄 보험/세금/고정비</option>
+          <option value="maint">🛢️ 소모품 교체</option>
+          <option value="repair">🔧 일반 수리 (고장/판금/리콜)</option>
+          <option value="wash">🧽 세차/외장관리</option>
+          <option value="fixed">🛡️ 보험료/세금/검사</option>
         </select>
       </div>
       <div class="field">
@@ -1213,7 +1337,12 @@
     </div>
     <div class="field">
       <label id="recTitleLabel">주유소 / 항목명</label>
-      <input type="text" id="recTitle" placeholder="예: GS칼텍스, 엔진오일 교체" />
+      <input type="text" id="recTitle" placeholder="예: GS칼텍스, 엔진오일 교체, 범퍼 수리" />
+    </div>
+    <div class="field" id="recIconField">
+      <label>아이콘 선택</label>
+      <input type="hidden" id="recIcon" value="🔧" />
+      <div id="recIconPicker" class="icon-picker"></div>
     </div>
     <div class="field-grid">
       <div class="field">
@@ -1260,31 +1389,30 @@
     <input type="hidden" id="consEditId" />
     <div class="field-grid">
       <div class="field">
-        <label>소모품 이름</label>
-        <input type="text" id="consName" placeholder="예: 엔진오일" />
-      </div>
-      <div class="field">
-        <label>아이콘</label>
-        <select id="consIcon">
-          <option value="🛢️">🛢️ 오일</option>
-          <option value="🌬️">🌬️ 필터</option>
-          <option value="🛑">🛑 브레이크</option>
-          <option value="🛞">🛞 타이어</option>
-          <option value="🔋">🔋 배터리</option>
-          <option value="🌧️">🌧️ 와이퍼</option>
-          <option value="⚙️">⚙️ 미션/벨트</option>
-          <option value="🧊">🧊 냉각수</option>
-          <option value="🔧">🔧 기타</option>
+        <label>관리 유형</label>
+        <select id="consType" onchange="onConsTypeChange()">
+          <option value="part">🛢️ 소모품 (거리/기간)</option>
+          <option value="fixed">🛡️ 보험/세금/검사 (기간)</option>
+          <option value="wash">🧽 세차/관리 (기간)</option>
         </select>
       </div>
+      <div class="field">
+        <label>항목 이름</label>
+        <input type="text" id="consName" placeholder="예: 엔진오일, 자동차보험, 세차" />
+      </div>
+    </div>
+    <div class="field">
+      <label>아이콘 선택</label>
+      <input type="hidden" id="consIcon" value="🛢️" />
+      <div id="consIconPicker" class="icon-picker"></div>
     </div>
     <div class="field-grid">
-      <div class="field">
-        <label>교체 주기 (km)</label>
+      <div class="field" id="consCycleKmField">
+        <label>교체 주기 (km, 0이면 기간만)</label>
         <input type="number" id="consCycleKm" placeholder="10000" />
       </div>
       <div class="field">
-        <label>교체 주기 (개월, 선택)</label>
+        <label>주기 (개월)</label>
         <input type="number" id="consCycleMonths" placeholder="12" />
       </div>
     </div>
@@ -1353,6 +1481,79 @@
 
 <script>
 const STORAGE_KEY = 'my_carbook_v1_state';
+
+const APP_ICONS = [
+  { em: '🛢️', lb: '엔진오일' },
+  { em: '⚙️', lb: '미션오일' },
+  { em: '🌬️', lb: '에어컨필터' },
+  { em: '🛑', lb: '브레이크' },
+  { em: '🛞', lb: '타이어' },
+  { em: '🌧️', lb: '와이퍼' },
+  { em: '🧊', lb: '냉각수' },
+  { em: '🔋', lb: '하이브리드' },
+  { em: '⚡', lb: '12V배터리' },
+  { em: '🔧', lb: '일반수리' },
+  { em: '🛠️', lb: '부품교체' },
+  { em: '🚘', lb: '판금/도색' },
+  { em: '🧽', lb: '세차' },
+  { em: '✨', lb: '코팅/광택' },
+  { em: '🛡️', lb: '보험료' },
+  { em: '🏛️', lb: '세금' },
+  { em: '📋', lb: '정기검사' },
+  { em: '🅿️', lb: '주차/통행' },
+  { em: '⛽', lb: '주유' },
+  { em: '🔩', lb: '기타' }
+];
+
+function renderIconPicker(containerId, hiddenInputId, selectedEm, onPickExtra) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  document.getElementById(hiddenInputId).value = selectedEm || '🔧';
+  box.innerHTML = APP_ICONS.map(ic => `
+    <button type="button" class="icon-opt ${ic.em === selectedEm ? 'active' : ''}" onclick="selectPickerIcon('${containerId}','${hiddenInputId}','${ic.em}','${ic.lb}',${onPickExtra ? 'true' : 'false'})">
+      <span class="em">${ic.em}</span>
+      <span class="lb">${ic.lb}</span>
+    </button>
+  `).join('');
+}
+
+function selectPickerIcon(containerId, hiddenInputId, em, lb, autoFillName) {
+  document.getElementById(hiddenInputId).value = em;
+  const box = document.getElementById(containerId);
+  box.querySelectorAll('.icon-opt').forEach(btn => {
+    btn.classList.toggle('active', btn.querySelector('.em').textContent === em);
+  });
+  if (autoFillName) {
+    const nameEl = document.getElementById('consName');
+    if (nameEl && !nameEl.value.trim()) nameEl.value = lb;
+  }
+}
+
+function onConsTypeChange() {
+  const t = document.getElementById('consType').value;
+  const kmEl = document.getElementById('consCycleKm');
+  const moEl = document.getElementById('consCycleMonths');
+  if (t === 'fixed') {
+    if (!document.getElementById('consEditId').value) {
+      kmEl.value = 0;
+      moEl.value = 12;
+      renderIconPicker('consIconPicker', 'consIcon', '🛡️', true);
+    }
+  } else if (t === 'wash') {
+    if (!document.getElementById('consEditId').value) {
+      kmEl.value = 0;
+      moEl.value = 1;
+      renderIconPicker('consIconPicker', 'consIcon', '🧽', true);
+    }
+  } else {
+    if (!document.getElementById('consEditId').value && Number(kmEl.value) === 0) {
+      kmEl.value = 10000;
+      moEl.value = 12;
+      renderIconPicker('consIconPicker', 'consIcon', '🛢️', true);
+    }
+  }
+}
+
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -1581,10 +1782,14 @@ function calcVehicleMetrics(car) {
 }
 
 function calcConsStatus(item, curOdo) {
-  const cycleKm = Number(item.cycleKm) || 10000;
-  const usedKm = Math.max(0, curOdo - (Number(item.lastOdo) || 0));
-  const remKm = cycleKm - usedKm;
-  let pctKm = Math.max(0, Math.min(100, Math.round((remKm / cycleKm) * 100)));
+  const cycleKm = Number(item.cycleKm) || 0;
+  let pctKm = 100;
+  let remKm = null;
+  if (cycleKm > 0) {
+    const usedKm = Math.max(0, curOdo - (Number(item.lastOdo) || 0));
+    remKm = cycleKm - usedKm;
+    pctKm = Math.max(0, Math.min(100, Math.round((remKm / cycleKm) * 100)));
+  }
 
   let overdueDate = false;
   let remDaysText = '';
@@ -1599,17 +1804,17 @@ function calcConsStatus(item, curOdo) {
     pctDate = totalMs > 0 ? Math.max(0, Math.min(100, Math.round((remMs / totalMs) * 100))) : 100;
     if (remDays < 0) {
       overdueDate = true;
-      remDaysText = '기간 초과';
-    } else if (remDays <= 45) {
+      remDaysText = `${Math.abs(remDays)}일 초과`;
+    } else {
       remDaysText = `D-${remDays}`;
     }
   }
 
-  const pct = Math.min(pctKm, pctDate);
+  const pct = cycleKm > 0 ? Math.min(pctKm, pctDate) : pctDate;
   let level = 'ok', label = '여유';
-  if (pct <= 15 || remKm <= 500 || overdueDate) {
-    level = 'danger'; label = '교체 임박';
-  } else if (pct <= 45 || remKm <= 1500) {
+  if (pct <= 15 || (remKm !== null && remKm <= 500) || overdueDate) {
+    level = 'danger'; label = item.type === 'fixed' ? '납부 임박' : (item.type === 'wash' ? '관리 필요' : '교체 임박');
+  } else if (pct <= 45 || (remKm !== null && remKm <= 1500)) {
     level = 'warn'; label = '주의';
   }
   return { pct, remKm, level, label, remDaysText };
@@ -1631,8 +1836,13 @@ function renderConsCardHTML(item, curOdo, showFullActions = false) {
   const st = calcConsStatus(item, curOdo);
   const stCls = st.level === 'ok' ? 'st-ok' : (st.level === 'warn' ? 'st-warn' : 'st-danger');
   const fillCls = st.level === 'ok' ? 'fill-ok' : (st.level === 'warn' ? 'fill-warn' : 'fill-danger');
-  const remKmStr = st.remKm >= 0 ? `${fmtNum(st.remKm)} km 남음` : `${fmtNum(Math.abs(st.remKm))} km 초과`;
-  const subRight = st.remDaysText ? `${remKmStr} · ${st.remDaysText}` : remKmStr;
+  let subParts = [];
+  if (st.remKm !== null) {
+    subParts.push(st.remKm >= 0 ? `${fmtNum(st.remKm)} km 남음` : `${fmtNum(Math.abs(st.remKm))} km 초과`);
+  }
+  if (st.remDaysText) subParts.push(st.remDaysText);
+  const subRight = subParts.join(' · ') || '주기 미설정';
+  const typeTag = item.type === 'fixed' ? '<span class="cons-type-tag">고정비</span>' : (item.type === 'wash' ? '<span class="cons-type-tag">관리</span>' : '');
 
   return `
     <div class="glass cons-card" onclick="openConsModal('${item.id}')">
@@ -1641,6 +1851,7 @@ function renderConsCardHTML(item, curOdo, showFullActions = false) {
         <div class="cons-name-wrap">
           <span class="cons-ico">${item.icon || '🔧'}</span>
           <span>${escapeHtml(item.name)}</span>
+          ${typeTag}
         </div>
         <span class="cons-status ${stCls}">${st.label} (${st.pct}%)</span>
       </div>
@@ -1692,39 +1903,24 @@ function renderHome() {
     const sorted = [...car.consumables].sort((a, b) => calcConsStatus(a, car.odo).pct - calcConsStatus(b, car.odo).pct);
     listEl.innerHTML = sorted.map(c => renderConsCardHTML(c, car.odo, false)).join('');
   }
+  renderRecords();
 }
 
-function renderRecords() {
-  const car = getCurCar();
-  const m = calcVehicleMetrics(car);
-  const q = (document.getElementById('recSearch').value || '').trim().toLowerCase();
-
-  let list = [...car.records].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.odo || 0) - (a.odo || 0));
-  if (recFilter !== 'all') list = list.filter(r => r.category === recFilter);
-  if (q) {
-    list = list.filter(r =>
-      (r.title || '').toLowerCase().includes(q) ||
-      (r.memo || '').toLowerCase().includes(q) ||
-      (r.date || '').includes(q)
-    );
-  }
-
-  const catIcon = { fuel: '⛽', maint: '🔧', wash: '🧽', fixed: '📄' };
-  const container = document.getElementById('recList');
+function buildRecordItemsHTML(list, segEffMap) {
+  const catIcon = { fuel: '⛽', maint: '🛢️', repair: '🔧', wash: '🧽', fixed: '🛡️' };
   if (!list.length) {
-    container.innerHTML = `<div class="glass empty-state">표시할 기록이 없습니다.<br/>우측 하단 <b>+</b> 버튼으로 기록을 추가해 보세요.</div>`;
-    return;
+    return `<div class="glass empty-state">표시할 기록이 없습니다.<br/>우측 하단 <b>+</b> 버튼으로 기록을 추가해 보세요.</div>`;
   }
-
-  container.innerHTML = list.map(r => {
-    const eff = m.segEffMap[r.id];
+  return list.map(r => {
+    const eff = segEffMap[r.id];
     const subParts = [r.date];
     if (r.odo) subParts.push(`${fmtNum(r.odo)} km`);
     if (r.category === 'fuel' && r.liters) subParts.push(`${Number(r.liters).toFixed(1)}L`);
     if (r.memo) subParts.push(r.memo);
+    const ico = r.icon || catIcon[r.category] || '📝';
     return `
       <div class="glass rec-item" onclick="openRecordModal(null, '${r.id}')">
-        <div class="rec-icon">${catIcon[r.category] || '📝'}</div>
+        <div class="rec-icon">${ico}</div>
         <div class="rec-body">
           <div class="rec-title">${escapeHtml(r.title || '내역')}</div>
           <div class="rec-meta">${escapeHtml(subParts.join(' · '))}</div>
@@ -1738,9 +1934,34 @@ function renderRecords() {
   }).join('');
 }
 
+function renderRecords() {
+  const car = getCurCar();
+  const m = calcVehicleMetrics(car);
+  const q = (document.getElementById('recSearch').value || '').trim().toLowerCase();
+
+  let list = [...car.records].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.odo || 0) - (a.odo || 0));
+  if (recFilter !== 'all') list = list.filter(r => r.category === recFilter);
+
+  const filteredForTab = q ? list.filter(r =>
+    (r.title || '').toLowerCase().includes(q) ||
+    (r.memo || '').toLowerCase().includes(q) ||
+    (r.date || '').includes(q)
+  ) : list;
+
+  document.getElementById('recList').innerHTML = buildRecordItemsHTML(filteredForTab, m.segEffMap);
+
+  // Also populate Foldable Home Split Right Panel (top 25 recent items)
+  const splitEl = document.getElementById('homeSplitRecList');
+  if (splitEl) {
+    splitEl.innerHTML = buildRecordItemsHTML(list.slice(0, 25), m.segEffMap);
+  }
+}
+
 function setRecFilter(cat) {
   recFilter = cat;
-  document.querySelectorAll('#recFilters .chip').forEach(c => c.classList.toggle('active', c.dataset.cat === cat));
+  document.querySelectorAll('#recFilters .chip, #homeRecFilters .chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.cat === cat);
+  });
   renderRecords();
 }
 
@@ -1984,7 +2205,19 @@ function saveQuickOdo() {
 function toggleFuelFields() {
   const cat = document.getElementById('recCategory').value;
   document.getElementById('fuelExtraFields').style.display = cat === 'fuel' ? 'block' : 'none';
-  document.getElementById('recTitleLabel').textContent = cat === 'fuel' ? '주유소명' : '항목명 / 정비 내역';
+  document.getElementById('recIconField').style.display = cat === 'fuel' ? 'none' : 'block';
+  const labels = {
+    fuel: '주유소명',
+    maint: '교체한 소모품명',
+    repair: '수리 내용 (예: 범퍼 판금, 리콜, 센서 교체)',
+    wash: '세차 / 관리 내용',
+    fixed: '보험 / 세금 / 검사 항목'
+  };
+  document.getElementById('recTitleLabel').textContent = labels[cat] || '항목명';
+  if (!document.getElementById('recEditId').value) {
+    const defIco = { fuel: '⛽', maint: '🛢️', repair: '🔧', wash: '🧽', fixed: '🛡️' }[cat] || '🔧';
+    renderIconPicker('recIconPicker', 'recIcon', defIco, false);
+  }
 }
 
 function autoCalcLiters() {
@@ -2013,6 +2246,8 @@ function openRecordModal(presetCat = null, editId = null, prefill = null) {
     document.getElementById('recLiters').value = r.liters || '';
     document.getElementById('recFullTank').checked = !!r.fullTank;
     document.getElementById('recMemo').value = r.memo || '';
+    const catIcon = { fuel: '⛽', maint: '🛢️', repair: '🔧', wash: '🧽', fixed: '🛡️' };
+    renderIconPicker('recIconPicker', 'recIcon', r.icon || catIcon[r.category] || '🔧', false);
   } else {
     document.getElementById('modalRecTitle').textContent = '새 기록 추가';
     document.getElementById('recCategory').value = presetCat || 'fuel';
@@ -2046,6 +2281,7 @@ function saveRecord() {
     unitPrice: Number(document.getElementById('recUnitPrice').value) || 0,
     liters: Number(document.getElementById('recLiters').value) || 0,
     fullTank: document.getElementById('recFullTank').checked,
+    icon: document.getElementById('recCategory').value === 'fuel' ? '⛽' : (document.getElementById('recIcon').value || '🔧'),
     memo: document.getElementById('recMemo').value.trim()
   };
 
@@ -2092,17 +2328,19 @@ function openConsModal(editId = null) {
 
   if (editId) {
     const c = car.consumables.find(x => x.id === editId);
-    document.getElementById('modalConsTitle').textContent = '소모품 관리 / 수정';
+    document.getElementById('modalConsTitle').textContent = '정기관리 항목 수정';
+    document.getElementById('consType').value = c.type || 'part';
     document.getElementById('consName').value = c.name;
-    document.getElementById('consIcon').value = c.icon || '🔧';
-    document.getElementById('consCycleKm').value = c.cycleKm;
+    renderIconPicker('consIconPicker', 'consIcon', c.icon || '🛢️', false);
+    document.getElementById('consCycleKm').value = c.cycleKm ?? 10000;
     document.getElementById('consCycleMonths').value = c.cycleMonths || '';
     document.getElementById('consLastOdo').value = c.lastOdo;
     document.getElementById('consLastDate').value = c.lastDate || todayStr();
   } else {
-    document.getElementById('modalConsTitle').textContent = '소모품 추가';
+    document.getElementById('modalConsTitle').textContent = '소모품 · 정기관리 추가';
+    document.getElementById('consType').value = 'part';
     document.getElementById('consName').value = '';
-    document.getElementById('consIcon').value = '🔧';
+    renderIconPicker('consIconPicker', 'consIcon', '🛢️', true);
     document.getElementById('consCycleKm').value = 10000;
     document.getElementById('consCycleMonths').value = 12;
     document.getElementById('consLastOdo').value = car.odo || 0;
@@ -2117,11 +2355,13 @@ function saveCons() {
   const name = document.getElementById('consName').value.trim();
   if (!name) return showToast('소모품 이름을 입력해 주세요.');
 
+  const rawKm = document.getElementById('consCycleKm').value;
   const item = {
     id: editId || uid(),
+    type: document.getElementById('consType').value || 'part',
     name,
-    icon: document.getElementById('consIcon').value,
-    cycleKm: Number(document.getElementById('consCycleKm').value) || 10000,
+    icon: document.getElementById('consIcon').value || '🔧',
+    cycleKm: rawKm === '' ? 0 : (Number(rawKm) || 0),
     cycleMonths: Number(document.getElementById('consCycleMonths').value) || 0,
     lastOdo: Number(document.getElementById('consLastOdo').value) || 0,
     lastDate: document.getElementById('consLastDate').value || todayStr()
@@ -2158,9 +2398,11 @@ function confirmReplaceCons() {
   item.lastDate = todayStr();
   const cost = Number(String(document.getElementById('replaceConsCost').value).replace(/[^0-9]/g, '')) || 0;
   if (cost > 0) {
+    const recCat = item.type === 'fixed' ? 'fixed' : (item.type === 'wash' ? 'wash' : 'maint');
+    const suffix = item.type === 'fixed' ? '납부/갱신' : (item.type === 'wash' ? '완료' : '교체');
     car.records.push({
-      id: uid(), category: 'maint', date: todayStr(), title: `${item.name} 교체`,
-      amount: cost, odo: car.odo, unitPrice: 0, liters: 0, fullTank: false, memo: '소모품 교체 완료'
+      id: uid(), category: recCat, icon: item.icon || '🔧', date: todayStr(), title: `${item.name} ${suffix}`,
+      amount: cost, odo: car.odo, unitPrice: 0, liters: 0, fullTank: false, memo: '정기관리 완료'
     });
   }
   saveState();
