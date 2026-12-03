@@ -1138,8 +1138,11 @@
   <!-- TAB 3: CONSUMABLES -->
   <section id="tab-consumables" class="tab-page">
     <div class="sec-header">
-      <div class="sec-title">전체 소모품 관리</div>
-      <button class="pill-btn" onclick="openConsModal()">+ 소모품 추가</button>
+      <div class="sec-title">전체 소모품 · 정기관리</div>
+      <div style="display:flex; gap:6px;">
+        <button class="pill-btn" onclick="resyncConsumablesFromHistory()">🔄 기록 동기화</button>
+        <button class="pill-btn" onclick="openConsModal()">+ 추가</button>
+      </div>
     </div>
     <div id="fullConsList" class="cons-list"></div>
   </section>
@@ -2435,15 +2438,119 @@ function deleteConsFromModal() {
   quickDeleteCons(id);
 }
 
-function syncConsumablesFromTitle(car, title, odo, date) {
+const MICHAEL_CONS_PRESETS = [
+  { name: '엔진오일', keys: ['엔진오일'], icon: '🛢️', type: 'part', cycleKm: 10000, cycleMonths: 12 },
+  { name: '에어컨 필터', keys: ['에어컨필터', '향균필터'], icon: '🌬️', type: 'part', cycleKm: 10000, cycleMonths: 6 },
+  { name: '에어클리너 필터', keys: ['에어클리너'], icon: '🌬️', type: 'part', cycleKm: 20000, cycleMonths: 12 },
+  { name: '브레이크 오일', keys: ['브레이크오일', '브레이크액'], icon: '🛑', type: 'part', cycleKm: 40000, cycleMonths: 24 },
+  { name: '브레이크 패드/디스크', keys: ['브레이크패드', '디스크'], icon: '🛑', type: 'part', cycleKm: 30000, cycleMonths: 24 },
+  { name: '와이퍼 블레이드', keys: ['와이퍼'], icon: '🌧️', type: 'part', cycleKm: 10000, cycleMonths: 12 },
+  { name: '타이어 위치교환', keys: ['타이어위치', '위치교환'], icon: '🛞', type: 'part', cycleKm: 10000, cycleMonths: 12 },
+  { name: '타이어 교체', keys: ['타이어교체'], icon: '🛞', type: 'part', cycleKm: 50000, cycleMonths: 48 },
+  { name: '미션오일', keys: ['자동변속기', '미션오일', '변속기오일'], icon: '⚙️', type: 'part', cycleKm: 80000, cycleMonths: 60 },
+  { name: '냉각수', keys: ['냉각수', '부동액'], icon: '🧊', type: 'part', cycleKm: 40000, cycleMonths: 24 },
+  { name: '에어컨 냉매 점검', keys: ['냉매'], icon: '🧊', type: 'part', cycleKm: 20000, cycleMonths: 12 },
+  { name: '연료필터 점검', keys: ['연료탱크', '연료필터'], icon: '⛽', type: 'part', cycleKm: 30000, cycleMonths: 24 },
+  { name: '휠 얼라이먼트', keys: ['얼라이먼트'], icon: '🛞', type: 'part', cycleKm: 20000, cycleMonths: 12 },
+  { name: '자동차 보험', keys: ['자동차보험'], icon: '🛡️', type: 'fixed', cycleKm: 0, cycleMonths: 12 },
+  { name: '자동차세', keys: ['자동차세'], icon: '🏛️', type: 'fixed', cycleKm: 0, cycleMonths: 12 },
+  { name: '자동차 정기검사', keys: ['자동차검사', '정기검사'], icon: '📋', type: 'fixed', cycleKm: 0, cycleMonths: 24 }
+];
+
+function syncConsumablesFromTitle(car, title, odo, date, autoCreate = false, recCategory = 'maint') {
   const t = (title || '').replace(/\s+/g, '');
+  if (!t) return;
+
+  // 1) Check preset mapping first
+  const preset = MICHAEL_CONS_PRESETS.find(p => p.keys.some(k => t.includes(k)));
+  if (preset) {
+    let target = car.consumables.find(c => {
+      const cn = (c.name || '').replace(/\s+/g, '');
+      return cn === preset.name.replace(/\s+/g, '') || preset.keys.some(k => cn.includes(k));
+    });
+    if (!target && autoCreate) {
+      target = {
+        id: uid(),
+        type: preset.type,
+        name: preset.name,
+        icon: preset.icon,
+        cycleKm: preset.cycleKm,
+        cycleMonths: preset.cycleMonths,
+        lastOdo: odo || 0,
+        lastDate: date || todayStr()
+      };
+      car.consumables.push(target);
+      return;
+    }
+    if (target) {
+      if (odo > (target.lastOdo || 0)) target.lastOdo = odo;
+      if (date && (!target.lastDate || date > target.lastDate)) target.lastDate = date;
+      return;
+    }
+  }
+
+  // 2) Fallback: direct name match against existing consumables
+  let matched = false;
   car.consumables.forEach(c => {
-    const key = c.name.replace(/\s+/g, '');
-    if (t.includes(key)) {
+    const key = (c.name || '').replace(/\s+/g, '');
+    if (key && (t.includes(key) || key.includes(t))) {
       if (odo > (c.lastOdo || 0)) c.lastOdo = odo;
       if (date && (!c.lastDate || date > c.lastDate)) c.lastDate = date;
+      matched = true;
     }
   });
+
+  // 3) If autoCreate & it's a maintenance item not yet tracked, create it automatically
+  if (!matched && autoCreate && recCategory === 'maint') {
+    car.consumables.push({
+      id: uid(),
+      type: 'part',
+      name: title.trim(),
+      icon: '🔧',
+      cycleKm: 20000,
+      cycleMonths: 12,
+      lastOdo: odo || 0,
+      lastDate: date || todayStr()
+    });
+  }
+}
+
+function resyncConsumablesFromHistory() {
+  const car = getCurCar();
+  if (!car.records.length) return showToast('동기화할 기록이 없습니다.');
+
+  // Reset lastOdo/lastDate only for items that will be matched from history
+  const sorted = [...car.records].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.odo || 0) - (b.odo || 0));
+  const touchedIds = new Set();
+
+  // First pass: ensure all maintenance & key fixed items exist
+  sorted.forEach(r => {
+    if (r.category === 'maint' || r.category === 'fixed' || (r.title || '').includes('얼라이먼트')) {
+      syncConsumablesFromTitle(car, r.title, Number(r.odo) || 0, r.date, true, r.category);
+    }
+  });
+
+  // Second pass: set exact latest odo/date from history for every matching consumable
+  car.consumables.forEach(c => {
+    const cn = (c.name || '').replace(/\s+/g, '');
+    const preset = MICHAEL_CONS_PRESETS.find(p => p.name.replace(/\s+/g, '') === cn || p.keys.some(k => cn.includes(k)));
+    const matchingRecs = sorted.filter(r => {
+      const rt = (r.title || '').replace(/\s+/g, '');
+      if (!rt) return false;
+      if (preset && preset.keys.some(k => rt.includes(k))) return true;
+      return cn && (rt.includes(cn) || cn.includes(rt));
+    });
+    if (matchingRecs.length) {
+      const latest = matchingRecs[matchingRecs.length - 1];
+      c.lastOdo = Number(latest.odo) || c.lastOdo;
+      c.lastDate = latest.date || c.lastDate;
+      touchedIds.add(c.id);
+    }
+  });
+
+  saveState();
+  renderAll();
+  showToast(`기록 기준 소모품 ${touchedIds.size}개 항목 동기화 완료!`);
 }
 
 /* Auto Fuel Detection (URL Params & SMS) */
@@ -2651,6 +2758,8 @@ function importMichaelWorkbook(wb) {
       } else if (sn === '기타') {
         if (title.includes('보험') || title.includes('세금') || title.includes('자동차세') || title.includes('검사')) {
           category = 'fixed';
+        } else if (title.includes('수리') || title.includes('판금') || title.includes('도색') || title.includes('얼라이먼트') || title.includes('교체')) {
+          category = 'repair';
         } else {
           category = 'wash';
         }
@@ -2665,14 +2774,14 @@ function importMichaelWorkbook(wb) {
       });
       existingKeys.add(dupKey);
       if (odo > (car.odo || 0)) car.odo = odo;
-      if (category === 'maint') syncConsumablesFromTitle(car, title, odo || car.odo, date);
       added++;
     }
   }
 
+  resyncConsumablesFromHistory();
   saveState();
   renderAll();
-  showToast(`마이클 가져오기 완료: ${added}건 추가 (중복 ${skipped}건 제외)`);
+  showToast(`마이클 가져오기 완료: ${added}건 추가 · 소모품 자동 동기화됨`);
 }
 
 function handleMichaelImport(ev) {
