@@ -1,0 +1,8 @@
+{
+  "appId": "com.mycarbook.app",
+  "appName": "내차계부",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

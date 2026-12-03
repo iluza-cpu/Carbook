@@ -1,0 +1,14 @@
+{
+  "name": "my-carbook",
+  "version": "1.0.0",
+  "description": "내차계부 - 광고 없는 개인 맞춤형 차량 관리 앱",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
