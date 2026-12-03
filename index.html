@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';document.head.appendChild(s);"></script>
 <style>
   :root {
     --bg-base: #0b111c;
@@ -1304,6 +1304,38 @@
   </div>
 </div>
 
+
+<!-- MODAL: Custom Confirm (Android WebView safe) -->
+<div id="modalConfirm" class="modal-backdrop" onclick="if(event.target===this) closeConfirmModal(false)">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div id="confirmTitle" class="modal-title">확인</div>
+      <button class="modal-close" onclick="closeConfirmModal(false)">×</button>
+    </div>
+    <div id="confirmMsg" style="font-size:14px; color:var(--text-sub); line-height:1.5; margin-bottom:16px;"></div>
+    <div class="field-grid">
+      <button class="btn-block" style="margin-top:0;" onclick="closeConfirmModal(false)">취소</button>
+      <button id="confirmOkBtn" class="btn-block danger" style="margin-top:0;" onclick="closeConfirmModal(true)">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Quick Replace Consumable -->
+<div id="modalReplaceCons" class="modal-backdrop" onclick="if(event.target===this) closeModal('modalReplaceCons')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div id="replaceConsTitle" class="modal-title">소모품 교체 완료</div>
+      <button class="modal-close" onclick="closeModal('modalReplaceCons')">×</button>
+    </div>
+    <input type="hidden" id="replaceConsId" />
+    <div class="field">
+      <label>정비 비용 (원) — 0 입력 시 교체 주기만 리셋됩니다</label>
+      <input type="number" id="replaceConsCost" inputmode="numeric" value="0" />
+    </div>
+    <button class="btn-block primary" onclick="confirmReplaceCons()">✅ 교체 완료 반영</button>
+  </div>
+</div>
+
 <!-- MODAL: SMS Paste Parser -->
 <div id="modalSms" class="modal-backdrop" onclick="if(event.target===this) closeModal('modalSms')">
   <div class="modal-sheet">
@@ -1783,17 +1815,48 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 function openVehicleSwitcher() {
   const el = document.getElementById('switcherList');
+  const canDelete = state.cars.length > 1;
   el.innerHTML = state.cars.map(c => `
     <div class="car-opt-item ${c.id === state.activeCarId ? 'active' : ''}" onclick="selectCar('${c.id}')">
       <div class="vehicle-thumb">${c.photo ? `<img src="${c.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />` : '🚗'}</div>
-      <div style="flex:1;">
-        <div style="font-weight:700;font-size:15px;">${escapeHtml(c.name)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name)}</div>
         <div style="font-size:12px;color:var(--text-sub);">${escapeHtml(c.plate || '번호 미등록')} · ${fmtNum(c.odo)} km</div>
       </div>
-      ${c.id === state.activeCarId ? '<span style="color:var(--accent);font-weight:800;">✓</span>' : ''}
+      ${c.id === state.activeCarId ? '<span style="color:var(--accent);font-weight:800;margin-right:4px;">✓</span>' : ''}
+      ${canDelete ? `<button class="pill-btn" style="padding:5px 9px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.4);" onclick="event.stopPropagation(); deleteCarById('${c.id}')">삭제</button>` : ''}
     </div>
   `).join('');
   openModal('modalSwitcher');
+}
+
+let _confirmCallback = null;
+function openConfirmModal(title, msg, okText, onOk) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmOkBtn').textContent = okText || '삭제';
+  _confirmCallback = onOk;
+  openModal('modalConfirm');
+}
+function closeConfirmModal(confirmed) {
+  closeModal('modalConfirm');
+  const cb = _confirmCallback;
+  _confirmCallback = null;
+  if (confirmed && cb) cb();
+}
+
+function deleteCarById(id) {
+  if (state.cars.length <= 1) return showToast('최소 1대의 차량은 유지되어야 합니다.');
+  const car = state.cars.find(c => c.id === id);
+  if (!car) return;
+  openConfirmModal('차량 삭제', `'${car.name}' 차량과 모든 주유·정비 기록을 삭제할까요?`, '삭제하기', () => {
+    state.cars = state.cars.filter(c => c.id !== id);
+    if (state.activeCarId === id) state.activeCarId = state.cars[0].id;
+    saveState();
+    closeModal('modalSwitcher');
+    renderAll();
+    showToast('차량이 삭제되었습니다.');
+  });
 }
 
 function selectCar(id) {
@@ -1898,14 +1961,7 @@ async function handleQuickCarPhoto(ev) {
 }
 
 function deleteCurrentCar() {
-  if (state.cars.length <= 1) return showToast('최소 1대의 차량은 유지되어야 합니다.');
-  const car = getCurCar();
-  if (!confirm(`'${car.name}' 차량과 모든 기록을 삭제할까요?`)) return;
-  state.cars = state.cars.filter(c => c.id !== car.id);
-  state.activeCarId = state.cars[0].id;
-  saveState();
-  renderAll();
-  showToast('차량이 삭제되었습니다.');
+  deleteCarById(getCurCar().id);
 }
 
 /* Quick ODO */
@@ -2016,13 +2072,15 @@ function saveRecord() {
 
 function deleteRecord() {
   const editId = document.getElementById('recEditId').value;
-  if (!editId || !confirm('이 기록을 삭제할까요?')) return;
-  const car = getCurCar();
-  car.records = car.records.filter(r => r.id !== editId);
-  saveState();
-  closeModal('modalRecord');
-  renderAll();
-  showToast('기록이 삭제되었습니다.');
+  if (!editId) return;
+  openConfirmModal('기록 삭제', '이 기록을 삭제할까요?', '삭제하기', () => {
+    const car = getCurCar();
+    car.records = car.records.filter(r => r.id !== editId);
+    saveState();
+    closeModal('modalRecord');
+    renderAll();
+    showToast('기록이 삭제되었습니다.');
+  });
 }
 
 /* Consumables Modal */
@@ -2085,13 +2143,20 @@ function quickReplaceCons(id) {
   const car = getCurCar();
   const item = car.consumables.find(x => x.id === id);
   if (!item) return;
-  const costInput = prompt(`'${item.name}' 교체 완료 처리합니다.\n정비 비용을 기록할 경우 금액(원)을 입력하세요. (0 또는 취소 시 주기만 리셋)`, '0');
-  if (costInput === null) return;
+  document.getElementById('replaceConsId').value = id;
+  document.getElementById('replaceConsTitle').textContent = `'${item.name}' 교체 완료`;
+  document.getElementById('replaceConsCost').value = '0';
+  openModal('modalReplaceCons');
+}
 
+function confirmReplaceCons() {
+  const id = document.getElementById('replaceConsId').value;
+  const car = getCurCar();
+  const item = car.consumables.find(x => x.id === id);
+  if (!item) return;
   item.lastOdo = car.odo;
   item.lastDate = todayStr();
-
-  const cost = Number(costInput.replace(/[^0-9]/g, '')) || 0;
+  const cost = Number(String(document.getElementById('replaceConsCost').value).replace(/[^0-9]/g, '')) || 0;
   if (cost > 0) {
     car.records.push({
       id: uid(), category: 'maint', date: todayStr(), title: `${item.name} 교체`,
@@ -2099,6 +2164,7 @@ function quickReplaceCons(id) {
     });
   }
   saveState();
+  closeModal('modalReplaceCons');
   renderAll();
   showToast(`${item.name} 교체 주기가 리셋되었습니다.`);
 }
@@ -2112,11 +2178,13 @@ function replaceConsFromModal() {
 function quickDeleteCons(id) {
   const car = getCurCar();
   const item = car.consumables.find(x => x.id === id);
-  if (!item || !confirm(`'${item.name}' 항목을 삭제할까요?`)) return;
-  car.consumables = car.consumables.filter(x => x.id !== id);
-  saveState();
-  renderAll();
-  showToast('소모품이 삭제되었습니다.');
+  if (!item) return;
+  openConfirmModal('소모품 삭제', `'${item.name}' 항목을 삭제할까요?`, '삭제하기', () => {
+    car.consumables = car.consumables.filter(x => x.id !== id);
+    saveState();
+    renderAll();
+    showToast('소모품이 삭제되었습니다.');
+  });
 }
 
 function deleteConsFromModal() {
@@ -2289,6 +2357,82 @@ function importMappedRows(rows) {
   showToast(`가져오기 완료: ${added}건 추가 (중복 ${skipped}건 제외)`);
 }
 
+function parseNumVal(v) {
+  if (typeof v === 'number') return v;
+  return Number(String(v ?? '').replace(/[^0-9.-]/g, '')) || 0;
+}
+
+function importMichaelWorkbook(wb) {
+  const car = getCurCar();
+  const existingKeys = new Set(car.records.map(r => `${r.date}|${r.odo}|${r.amount}|${r.title}`));
+  let added = 0, skipped = 0;
+
+  const hasMichaelSheets = wb.SheetNames.some(n => ['주유', '정비', '기타'].includes(n.trim()));
+  if (!hasMichaelSheets) {
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    importMappedRows(XLSX.utils.sheet_to_json(ws, { defval: '' }));
+    return;
+  }
+
+  for (const sheetName of wb.SheetNames) {
+    const sn = sheetName.trim();
+    if (!['주유', '정비', '기타'].includes(sn)) continue;
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+
+    for (const row of rows) {
+      const rawDate = findCol(row, ['날짜', '일자', 'date']);
+      if (!rawDate) continue;
+      const date = normalizeDate(rawDate);
+      const rawType = String(findCol(row, ['구분', 'type']) || '').trim();
+      const itemTitle = String(findCol(row, ['항목', '내용', 'title']) || '').trim();
+      const place = String(findCol(row, ['장소명', '장소', '주유소']) || '').trim();
+      const amount = parseNumVal(findCol(row, ['금액', '비용', 'amount']));
+      const odo = parseNumVal(findCol(row, ['누적주행거리', '주행거리', 'odo']));
+      const unitPrice = parseNumVal(findCol(row, ['단가', '리터당']));
+      const liters = parseNumVal(findCol(row, ['주유량', '리터']));
+      const rawMemo = String(findCol(row, ['메모', '비고', 'memo']) || '').trim();
+
+      let category = 'maint';
+      let title = itemTitle || place || sn;
+      let memo = rawMemo;
+      let fullTank = false;
+
+      if (sn === '주유') {
+        category = 'fuel';
+        title = place || '주유소';
+        fullTank = rawType.includes('가득') || rawType === '';
+        if (rawType && !memo.includes(rawType)) memo = [rawType, memo].filter(Boolean).join(' · ');
+      } else if (sn === '정비') {
+        category = 'maint';
+        title = itemTitle || '정비';
+        memo = [place, rawMemo].filter(Boolean).join(' · ');
+      } else if (sn === '기타') {
+        if (title.includes('보험') || title.includes('세금') || title.includes('자동차세') || title.includes('검사')) {
+          category = 'fixed';
+        } else {
+          category = 'wash';
+        }
+        memo = [place, rawMemo].filter(Boolean).join(' · ');
+      }
+
+      const dupKey = `${date}|${odo}|${amount}|${title}`;
+      if (existingKeys.has(dupKey)) { skipped++; continue; }
+
+      car.records.push({
+        id: uid(), category, date, title, amount, odo, unitPrice, liters, fullTank, memo
+      });
+      existingKeys.add(dupKey);
+      if (odo > (car.odo || 0)) car.odo = odo;
+      if (category === 'maint') syncConsumablesFromTitle(car, title, odo || car.odo, date);
+      added++;
+    }
+  }
+
+  saveState();
+  renderAll();
+  showToast(`마이클 가져오기 완료: ${added}건 추가 (중복 ${skipped}건 제외)`);
+}
+
 function handleMichaelImport(ev) {
   const file = ev.target.files[0];
   if (!file) return;
@@ -2300,16 +2444,18 @@ function handleMichaelImport(ev) {
     reader.readAsText(file, 'utf-8');
   } else {
     if (typeof XLSX === 'undefined') {
-      showToast('엑셀 변환 라이브러리가 로드되지 않았습니다. CSV로 변환하거나 온라인에서 시도해 주세요.');
+      showToast('엑셀 읽기 모듈이 아직 로드되지 않았습니다. 인터넷 연결 후 다시 시도해 주세요.');
       ev.target.value = '';
       return;
     }
     const reader = new FileReader();
     reader.onload = (e) => {
-      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-      importMappedRows(rows);
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        importMichaelWorkbook(wb);
+      } catch (err) {
+        showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.');
+      }
     };
     reader.readAsArrayBuffer(file);
   }
@@ -2365,11 +2511,12 @@ function exportCsvCurrentCar() {
 }
 
 function resetAllData() {
-  if (!confirm('모든 차량과 기록을 초기화하고 기본 상태로 되돌릴까요?')) return;
-  state = createInitialState();
-  saveState();
-  renderAll();
-  showToast('데이터가 초기화되었습니다.');
+  openConfirmModal('전체 데이터 초기화', '모든 차량과 기록을 초기화하고 기본 상태로 되돌릴까요?', '초기화', () => {
+    state = createInitialState();
+    saveState();
+    renderAll();
+    showToast('데이터가 초기화되었습니다.');
+  });
 }
 
 function escapeHtml(str) {
