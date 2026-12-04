@@ -397,6 +397,25 @@ jobs:
               f.write(xml)
           PYEOF
 
+      - name: Restore fixed signing key & bump versionCode (for in-place updates)
+        run: |
+          mkdir -p ~/.android
+          echo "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" | base64 -d > ~/.android/debug.keystore
+          python3 - << 'VEREOF'
+          import os, re
+          gradle_path = "android/app/build.gradle"
+          run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+          ver_code = 100 + run_num
+          ver_name = f"1.0.{run_num}"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              g = f.read()
+          g = re.sub(r"versionCode\s+\d+", f"versionCode {ver_code}", g, count=1)
+          g = re.sub(r'versionName\s+"[^"]+"', f'versionName "{ver_name}"', g, count=1)
+          with open(gradle_path, "w", encoding="utf-8") as f:
+              f.write(g)
+          print(f"Set versionCode={ver_code}, versionName={ver_name}")
+          VEREOF
+
       - name: Build Debug APK
         run: |
           cd android
