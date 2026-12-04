@@ -210,6 +210,102 @@
     }
   }
 
+  
+  /* Native Captured Payments Card */
+  .pay-inbox-card {
+    padding: 14px 15px;
+    margin-bottom: 14px;
+    border: 1.5px solid rgba(52, 232, 158, 0.55);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), var(--card-bg));
+  }
+  .pay-inbox-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .pay-inbox-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pay-inbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pay-inbox-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+  }
+  .pay-inbox-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .pay-inbox-merchant {
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pay-inbox-meta {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .pay-inbox-btns {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .pay-mini-btn {
+    padding: 6px 9px;
+    border-radius: 9px;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pay-mini-btn.fuel {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+  .pay-mini-btn.del {
+    padding: 6px 7px;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    font-size: 15px;
+  }
+  .perm-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .perm-badge.on {
+    background: rgba(52, 232, 158, 0.18);
+    color: var(--accent);
+  }
+  .perm-badge.off {
+    background: rgba(248, 113, 113, 0.18);
+    color: var(--danger);
+  }
+
   /* Glass Card */
   .glass {
     background: var(--card-bg);
@@ -1065,6 +1161,16 @@
       <button class="detect-cta" onclick="openFuelFromDetect()">⚡ 바로 기록하기 (현재 주행거리 입력)</button>
     </div>
 
+    
+    <!-- Native Captured Payments Inbox (Standalone Android Notification Listener) -->
+    <div id="payInboxCard" class="glass pay-inbox-card" style="display:none;">
+      <div class="pay-inbox-head">
+        <div class="pay-inbox-title">💳 최근 결제 알림 <span id="payInboxCount" style="color:var(--accent);"></span></div>
+        <button class="edit-mini" onclick="clearAllNativePayments()">전체 지우기</button>
+      </div>
+      <div id="payInboxList" class="pay-inbox-list"></div>
+    </div>
+
     <!-- Top Dashboard Row (Stacked on phone, side-by-side on unfolded foldable) -->
     <div class="home-top-grid">
       <!-- Summary Card -->
@@ -1208,17 +1314,22 @@
       <button class="btn-block" onclick="exportCsvCurrentCar()">📄 현재 차량 CSV 내보내기</button>
     </div>
 
-    <!-- MacroDroid Integration -->
+    <!-- Standalone Notification Listener Integration -->
     <div class="glass set-card">
-      <div class="set-title">⚡ MacroDroid 자동 주유 연동</div>
-      <div class="set-row-sub">
-        GS&POINT 푸시 알림이나 카드 결제 문자 감지 시 아래 URL로 앱을 열면 주유 감지 카드가 자동으로 뜹니다.
+      <div class="set-title">
+        <span>🔔 결제 알림 자동 감지 (앱 단독)</span>
+        <span id="notifPermBadge" class="perm-badge off">확인 중</span>
       </div>
-      <div id="macroUrlBox" class="code-box"></div>
-      <div class="field-grid">
-        <button class="btn-block" style="margin-top:0;" onclick="copyMacroUrl()">📋 URL 복사</button>
-        <button class="btn-block primary" style="margin-top:0;" onclick="triggerTestAutoFuel()">🧪 주유 감지 테스트</button>
+      <div class="set-row-sub" style="margin-bottom:10px; line-height:1.45;">
+        외부 앱(MacroDroid) 없이 카드 결제·주유 포인트 알림을 앱이 백그라운드에서 조용히 모아둡니다.<br/>
+        주유 후 앱을 열면 홈 상단에 최근 결제 목록이 표시되어 탭 한 번으로 기록할 수 있습니다.
       </div>
+      <button class="btn-block primary" style="margin-top:0;" onclick="openNativeNotifSettings()">⚙ 안드로이드 알림 접근 권한 설정 열기</button>
+      <div class="field-grid" style="margin-top:8px;">
+        <button class="btn-block" style="margin-top:0;" onclick="refreshNativePayments(true)">🔄 알림 새로고침</button>
+        <button class="btn-block" style="margin-top:0;" onclick="addTestNativePayment()">🧪 테스트 결제 추가</button>
+      </div>
+      <div id="macroUrlBox" style="display:none;"></div>
     </div>
 
     <!-- Reset -->
@@ -2302,6 +2413,11 @@ function saveRecord() {
     pendingAutoFuel = null;
     if (window.history.replaceState) window.history.replaceState({}, '', window.location.pathname);
   }
+  if (pendingNativePaymentId) {
+    const doneId = pendingNativePaymentId;
+    pendingNativePaymentId = null;
+    dismissNativePayment(doneId);
+  }
 
   saveState();
   closeModal('modalRecord');
@@ -2902,9 +3018,147 @@ if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App
   });
 }
 
+
+/* Standalone Android Notification Listener (PaymentListener Plugin) */
+let nativePayments = [];
+let pendingNativePaymentId = null;
+
+function getPaymentPlugin() {
+  return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PaymentListener)
+    ? window.Capacitor.Plugins.PaymentListener
+    : null;
+}
+
+async function refreshNativePayments(showFeedback = false) {
+  const plugin = getPaymentPlugin();
+  const badge = document.getElementById('notifPermBadge');
+  if (!plugin) {
+    if (badge) {
+      badge.textContent = 'APK 전용';
+      badge.className = 'perm-badge off';
+    }
+    renderPayInbox();
+    return;
+  }
+
+  try {
+    const perm = await plugin.isPermissionGranted();
+    if (badge) {
+      badge.textContent = perm && perm.granted ? '✅ 허용됨' : '⚠️ 권한 필요';
+      badge.className = 'perm-badge ' + (perm && perm.granted ? 'on' : 'off');
+    }
+    const res = await plugin.getRecentPayments();
+    nativePayments = Array.isArray(res?.items) ? res.items : [];
+    renderPayInbox();
+    if (showFeedback) {
+      showToast(nativePayments.length ? `최근 결제 알림 ${nativePayments.length}건을 불러왔습니다.` : '새로 감지된 결제 알림이 없습니다.');
+    }
+  } catch (e) {
+    if (showFeedback) showToast('알림 상태를 불러오지 못했습니다.');
+  }
+}
+
+async function openNativeNotifSettings() {
+  const plugin = getPaymentPlugin();
+  if (!plugin) {
+    showToast('설치된 안드로이드 APK 앱에서 사용할 수 있는 기능입니다.');
+    return;
+  }
+  try {
+    await plugin.openNotificationSettings();
+  } catch (e) {
+    showToast('설정 화면을 열지 못했습니다. 폰 설정 → 알림 접근 허용에서 내차계부를 켜주세요.');
+  }
+}
+
+function renderPayInbox() {
+  const card = document.getElementById('payInboxCard');
+  const listEl = document.getElementById('payInboxList');
+  const countEl = document.getElementById('payInboxCount');
+  if (!card || !listEl) return;
+
+  if (!nativePayments.length) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  countEl.textContent = `(${nativePayments.length}건)`;
+
+  listEl.innerHTML = nativePayments.slice(0, 6).map(p => `
+    <div class="pay-inbox-item">
+      <div class="pay-inbox-info">
+        <div class="pay-inbox-merchant">${escapeHtml(p.merchant || '카드 결제')} · <span style="color:var(--accent);">${fmtNum(p.amount)}원</span></div>
+        <div class="pay-inbox-meta">${escapeHtml([p.date, p.time].filter(Boolean).join(' '))}</div>
+      </div>
+      <div class="pay-inbox-btns">
+        <button class="pay-mini-btn fuel" onclick="useNativePayment('${p.id}', 'fuel')">⛽ 주유</button>
+        <button class="pay-mini-btn" onclick="useNativePayment('${p.id}', 'maint')">🧾 지출</button>
+        <button class="pay-mini-btn del" onclick="dismissNativePayment('${p.id}')" title="지우기">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function useNativePayment(id, cat) {
+  const p = nativePayments.find(x => x.id === id);
+  if (!p) return;
+  pendingNativePaymentId = id;
+  openRecordModal(cat, null, {
+    station: p.merchant || (cat === 'fuel' ? '주유소' : '결제 내역'),
+    amount: Number(p.amount) || 0,
+    date: p.date || todayStr(),
+    memo: '결제 알림 자동감지'
+  });
+  if (p.date) document.getElementById('recDate').value = p.date;
+}
+
+async function dismissNativePayment(id) {
+  nativePayments = nativePayments.filter(x => x.id !== id);
+  renderPayInbox();
+  const plugin = getPaymentPlugin();
+  if (plugin) {
+    try { await plugin.removePayment({ id }); } catch (e) {}
+  }
+}
+
+async function clearAllNativePayments() {
+  nativePayments = [];
+  renderPayInbox();
+  const plugin = getPaymentPlugin();
+  if (plugin) {
+    try { await plugin.clearPayments(); } catch (e) {}
+  }
+  showToast('최근 결제 알림 목록을 비웠습니다.');
+}
+
+function addTestNativePayment() {
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  nativePayments.unshift({
+    id: 'test_' + uid(),
+    amount: 112000,
+    merchant: '(주)에이치씨에너지',
+    date: todayStr(),
+    time: hhmm
+  });
+  switchTab('home');
+  renderPayInbox();
+  showToast('홈 상단에 테스트 결제 알림이 추가되었습니다.');
+}
+
+if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.addListener('appStateChange', (st) => {
+    if (st && st.isActive) refreshNativePayments(false);
+  });
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshNativePayments(false);
+});
+
 /* Init */
 checkUrlAutoFuel();
 renderAll();
+refreshNativePayments(false);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
