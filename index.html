@@ -208,6 +208,67 @@
     .home-split-col {
       min-width: 0;
     }
+    /* 2-Column Foldable Grid for Records, Consumables, Settings */
+    #tab-records .rec-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    #tab-records .rec-list .empty-state {
+      grid-column: 1 / -1;
+    }
+    #tab-consumables #fullConsList {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    #tab-consumables #fullConsList .empty-state {
+      grid-column: 1 / -1;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .settings-grid .set-card {
+      margin-bottom: 0;
+    }
+    .settings-grid .set-card-full {
+      grid-column: 1 / -1;
+    }
+    .modal-sheet {
+      max-width: 620px;
+    }
+  }
+
+  /* Guide Modal Steps */
+  .guide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .guide-step {
+    padding: 12px 13px;
+    border-radius: 14px;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+  }
+  .guide-step-title {
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .guide-step-desc {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    line-height: 1.5;
   }
 
   
@@ -1255,6 +1316,7 @@
 
   <!-- TAB 4: SETTINGS & STATS -->
   <section id="tab-settings" class="tab-page">
+    <div class="settings-grid">
     <!-- Monthly Stats -->
     <div class="glass set-card">
       <div class="set-title">
@@ -1332,9 +1394,15 @@
       <div id="macroUrlBox" style="display:none;"></div>
     </div>
 
-    <!-- Reset -->
+    <!-- App Guide & Reset -->
     <div class="glass set-card">
-      <button class="btn-block danger" style="margin-top:0;" onclick="resetAllData()">⚠️ 모든 데이터 초기화</button>
+      <div class="set-title">📖 앱 사용 방법 & 관리</div>
+      <div class="set-row-sub" style="margin-bottom:8px;">
+        초기 설정 방법, 마이클 데이터 불러오기, 결제 알림 자동 감지 안내를 언제든 다시 볼 수 있습니다.
+      </div>
+      <button class="btn-block primary" style="margin-top:0;" onclick="openGuideModal()">📖 사용 가이드 & 설정 안내 보기</button>
+      <button class="btn-block danger" onclick="resetAllData()">⚠️ 모든 데이터 초기화</button>
+    </div>
     </div>
   </section>
 </div>
@@ -1575,6 +1643,47 @@
       <input type="number" id="replaceConsCost" inputmode="numeric" value="0" />
     </div>
     <button class="btn-block primary" onclick="confirmReplaceCons()">✅ 교체 완료 반영</button>
+  </div>
+</div>
+
+
+<!-- MODAL: First-Run & Help Guide -->
+<div id="modalGuide" class="modal-backdrop" onclick="if(event.target===this) closeGuideModal(false)">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">📖 내차계부 사용 방법 & 초기 설정</div>
+      <button class="modal-close" onclick="closeGuideModal(false)">×</button>
+    </div>
+    <div class="guide-list">
+      <div class="guide-step">
+        <div class="guide-step-title">1. 차량 등록 & 마이클 데이터 불러오기</div>
+        <div class="guide-step-desc">
+          상단 <b>+ 차량 추가</b>로 내 차를 등록한 뒤, <b>더보기 / 설정 → 마이클 데이터 가져오기</b>에서 기존 <code>.xls / .xlsx / .csv</code> 파일을 올리면 주유·정비·기타 내역이 한 번에 반영됩니다.
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-title">2. 소모품 · 정기관리 자동 동기화</div>
+        <div class="guide-step-desc">
+          <b>소모품</b> 탭 우측 상단의 <b>🔄 기록 동기화</b>를 누르면 불러온 정비·보험·검사 이력을 기준으로 모든 소모품 게이지가 자동 생성 및 최신화됩니다.
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-title">3. 결제 알림 자동 감지 (앱 단독)</div>
+        <div class="guide-step-desc">
+          <b>더보기 / 설정 → 안드로이드 알림 접근 권한 설정 열기</b>에서 내차계부를 허용하고, 폰 설정에서 <b>배터리 → 제한 없음</b>으로 두면 카드 앱 푸시 결제 알림이 홈 상단에 자동 수집됩니다.
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-title">4. 폴더블 2단 화면 & 데이터 백업</div>
+        <div class="guide-step-desc">
+          폴더블 폰을 펼치면 홈·기록·소모품·설정 화면이 모두 2단으로 최적화됩니다. 기기 변경 전에는 <b>더보기 / 설정 → 💾 JSON 백업</b>으로 안전하게 저장해 두세요.
+        </div>
+      </div>
+    </div>
+    <div class="field-grid">
+      <button class="btn-block" style="margin-top:0;" onclick="closeGuideModal(false)">닫기</button>
+      <button class="btn-block primary" style="margin-top:0;" onclick="closeGuideModal(true)">다시 보지 않기</button>
+    </div>
   </div>
 </div>
 
@@ -3155,10 +3264,33 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshNativePayments(false);
 });
 
+
+const GUIDE_SEEN_KEY = 'my_carbook_v1_guide_seen';
+
+function openGuideModal() {
+  openModal('modalGuide');
+}
+
+function closeGuideModal(neverShowAgain) {
+  if (neverShowAgain) {
+    try { localStorage.setItem(GUIDE_SEEN_KEY, '1'); } catch (e) {}
+  }
+  closeModal('modalGuide');
+}
+
+function checkFirstRunGuide() {
+  try {
+    if (!localStorage.getItem(GUIDE_SEEN_KEY)) {
+      setTimeout(() => openGuideModal(), 350);
+    }
+  } catch (e) {}
+}
+
 /* Init */
 checkUrlAutoFuel();
 renderAll();
 refreshNativePayments(false);
+checkFirstRunGuide();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
