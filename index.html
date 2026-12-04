@@ -1366,14 +1366,17 @@
         마이클 앱에서 내보낸 CSV 또는 엑셀(XLSX) 파일을 불러와 주유·정비 이력과 소모품 최근 교체 시기를 자동 반영합니다.
       </div>
       <button class="btn-block primary" onclick="document.getElementById('michaelFileInput').click()">📥 마이클 데이터 가져오기 (CSV / XLSX)</button>
-      <input type="file" id="michaelFileInput" accept=".csv,.xlsx,.xls" style="display:none;" onchange="handleMichaelImport(event)" />
+      <input type="file" id="michaelFileInput" accept="*/*" style="display:none;" onchange="handleMichaelImport(event)" />
 
       <div class="field-grid" style="margin-top:8px;">
-        <button class="btn-block" style="margin-top:0;" onclick="exportJsonBackup()">💾 JSON 백업</button>
-        <button class="btn-block" style="margin-top:0;" onclick="document.getElementById('jsonRestoreInput').click()">♻️ JSON 복원</button>
+        <button class="btn-block" style="margin-top:0;" onclick="exportJsonBackup()">💾 JSON 백업 저장</button>
+        <button class="btn-block" style="margin-top:0;" onclick="document.getElementById('jsonRestoreInput').click()">♻️ JSON 파일 복원</button>
       </div>
-      <input type="file" id="jsonRestoreInput" accept=".json" style="display:none;" onchange="handleJsonRestore(event)" />
-      <button class="btn-block" onclick="exportCsvCurrentCar()">📄 현재 차량 CSV 내보내기</button>
+      <input type="file" id="jsonRestoreInput" accept="*/*" style="display:none;" onchange="handleJsonRestore(event)" />
+      <div class="field-grid" style="margin-top:8px;">
+        <button class="btn-block" style="margin-top:0;" onclick="exportCsvCurrentCar()">📄 CSV 내보내기</button>
+        <button class="btn-block" style="margin-top:0;" onclick="openPasteRestoreModal()">📋 텍스트 복원</button>
+      </div>
     </div>
 
     <!-- Standalone Notification Listener Integration -->
@@ -1684,6 +1687,41 @@
       <button class="btn-block" style="margin-top:0;" onclick="closeGuideModal(false)">닫기</button>
       <button class="btn-block primary" style="margin-top:0;" onclick="closeGuideModal(true)">다시 보지 않기</button>
     </div>
+  </div>
+</div>
+
+
+<!-- MODAL: Backup Saved & Share -->
+<div id="modalBackupDone" class="modal-backdrop" onclick="if(event.target===this) closeModal('modalBackupDone')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">💾 백업 파일 저장 완료</div>
+      <button class="modal-close" onclick="closeModal('modalBackupDone')">×</button>
+    </div>
+    <div class="guide-step" style="margin-bottom:12px;">
+      <div class="guide-step-title" id="backupDoneFileName" style="color:var(--accent); word-break:break-all;">my-carbook-backup.json</div>
+      <div class="guide-step-desc" id="backupDoneDesc">내 파일 → 다운로드 폴더에 저장되었습니다.</div>
+    </div>
+    <div class="field-grid">
+      <button class="btn-block primary" style="margin-top:0;" onclick="shareLastBackupFile()">📤 카톡/드라이브로 공유</button>
+      <button class="btn-block" style="margin-top:0;" onclick="copyLastBackupText()">📋 텍스트 복사</button>
+    </div>
+    <button class="btn-block" onclick="closeModal('modalBackupDone')">확인</button>
+  </div>
+</div>
+
+<!-- MODAL: Paste JSON Text Restore -->
+<div id="modalPasteRestore" class="modal-backdrop" onclick="if(event.target===this) closeModal('modalPasteRestore')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">📋 백업 텍스트로 복원</div>
+      <button class="modal-close" onclick="closeModal('modalPasteRestore')">×</button>
+    </div>
+    <div class="field">
+      <label>복사해 둔 JSON 백업 텍스트를 붙여넣으세요</label>
+      <textarea id="pasteRestoreInput" rows="5" placeholder='{"activeCarId":...}'></textarea>
+    </div>
+    <button class="btn-block primary" onclick="restoreFromPastedText()">♻️ 데이터 복원하기</button>
   </div>
 </div>
 
@@ -3039,13 +3077,97 @@ function handleMichaelImport(ev) {
 }
 
 /* Backup / Restore / Export */
-function exportJsonBackup() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+let _lastBackupPayload = { fileName: '', mimeType: 'application/json', content: '' };
+
+function timestampSuffix() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${todayStr()}_${hh}${mm}`;
+}
+
+function triggerBrowserDownload(fileName, mimeType, content) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `my-carbook-backup-${todayStr()}.json`;
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
   a.click();
-  showToast('JSON 백업 파일이 다운로드되었습니다.');
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 400);
+}
+
+async function saveExportFile(fileName, mimeType, content) {
+  const plugin = getPaymentPlugin();
+  if (plugin && typeof plugin.saveTextFile === 'function') {
+    try {
+      const res = await plugin.saveTextFile({ fileName, mimeType, content });
+      if (res && res.ok) {
+        return { ok: true, savedName: res.savedName || fileName, location: res.location || '내 파일 → 다운로드' };
+      }
+    } catch (e) {}
+  }
+  triggerBrowserDownload(fileName, mimeType, content);
+  return { ok: true, savedName: fileName, location: '다운로드 폴더' };
+}
+
+async function exportJsonBackup() {
+  const fileName = `my-carbook-backup-${timestampSuffix()}.json`;
+  const content = JSON.stringify(state, null, 2);
+  _lastBackupPayload = { fileName, mimeType: 'application/json', content };
+
+  const res = await saveExportFile(fileName, 'application/json', content);
+  const totalRecs = state.cars.reduce((s, c) => s + (c.records ? c.records.length : 0), 0);
+
+  document.getElementById('backupDoneFileName').textContent = res.savedName;
+  document.getElementById('backupDoneDesc').textContent =
+    `${res.location} 폴더에 저장되었습니다. (차량 ${state.cars.length}대 · 기록 ${totalRecs}건)`;
+  openModal('modalBackupDone');
+}
+
+async function shareLastBackupFile() {
+  if (!_lastBackupPayload.content) return;
+  const plugin = getPaymentPlugin();
+  if (plugin && typeof plugin.shareTextFile === 'function') {
+    try {
+      await plugin.shareTextFile(_lastBackupPayload);
+      return;
+    } catch (e) {}
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: _lastBackupPayload.fileName, text: _lastBackupPayload.content });
+      return;
+    } catch (e) {}
+  }
+  copyLastBackupText();
+}
+
+function copyLastBackupText() {
+  if (!_lastBackupPayload.content) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(_lastBackupPayload.content)
+      .then(() => showToast('백업 JSON 텍스트가 클립보드에 복사되었습니다.'))
+      .catch(() => showToast('클립보드 복사에 실패했습니다.'));
+  } else {
+    showToast('이 환경에서는 클립보드 복사를 지원하지 않습니다.');
+  }
+}
+
+function applyJsonBackupString(rawText) {
+  const clean = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  const parsed = JSON.parse(clean);
+  if (!parsed || !Array.isArray(parsed.cars) || parsed.cars.length === 0) {
+    throw new Error('Invalid structure');
+  }
+  state = parsed;
+  saveState();
+  renderAll();
+  const totalRecs = state.cars.reduce((s, c) => s + (c.records ? c.records.length : 0), 0);
+  showToast(`복원 완료: 차량 ${state.cars.length}대 · 기록 ${totalRecs}건`);
 }
 
 function handleJsonRestore(ev) {
@@ -3054,23 +3176,34 @@ function handleJsonRestore(ev) {
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
-      const parsed = JSON.parse(e.target.result);
-      if (!parsed.cars || !Array.isArray(parsed.cars)) throw new Error();
-      state = parsed;
-      saveState();
-      renderAll();
-      showToast('백업 데이터가 복원되었습니다.');
+      applyJsonBackupString(e.target.result);
     } catch (err) {
       showToast('올바른 백업 JSON 파일이 아닙니다.');
     }
   };
-  reader.readAsText(file);
+  reader.readAsText(file, 'utf-8');
   ev.target.value = '';
 }
 
-function exportCsvCurrentCar() {
+function openPasteRestoreModal() {
+  document.getElementById('pasteRestoreInput').value = '';
+  openModal('modalPasteRestore');
+}
+
+function restoreFromPastedText() {
+  const txt = document.getElementById('pasteRestoreInput').value;
+  if (!txt.trim()) return showToast('백업 텍스트를 붙여넣어 주세요.');
+  try {
+    applyJsonBackupString(txt);
+    closeModal('modalPasteRestore');
+  } catch (e) {
+    showToast('JSON 형식이 올바르지 않습니다. 전체 텍스트를 붙여넣어 주세요.');
+  }
+}
+
+async function exportCsvCurrentCar() {
   const car = getCurCar();
-  const catLabel = { fuel: '주유', maint: '정비', wash: '세차/유지', fixed: '고정비' };
+  const catLabel = { fuel: '주유', maint: '소모품', repair: '일반수리', wash: '세차/유지', fixed: '고정비' };
   const header = ['날짜', '구분', '항목', '금액', '주행거리', '단가', '주유량', '메모'];
   const lines = [header.join(',')];
   car.records.forEach(r => {
@@ -3078,12 +3211,11 @@ function exportCsvCurrentCar() {
       .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
     lines.push(row.join(','));
   });
-  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${car.name}-차계부-${todayStr()}.csv`;
-  a.click();
-  showToast('CSV 파일이 다운로드되었습니다.');
+  const safeName = (car.name || '차량').replace(/[\\/:*?"<>|]/g, '_');
+  const fileName = `${safeName}-차계부-${timestampSuffix()}.csv`;
+  const content = '\uFEFF' + lines.join('\n');
+  const res = await saveExportFile(fileName, 'text/csv', content);
+  showToast(`다운로드 폴더에 저장됨: ${res.savedName}`);
 }
 
 function resetAllData() {
