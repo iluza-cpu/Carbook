@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -16,6 +15,7 @@ import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -29,6 +29,8 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -58,6 +60,14 @@ public class KiaOAuthPlugin extends Plugin {
             + "log('probe-ready');"
             + "}catch(e){try{window.AndroidKia&&window.AndroidKia.log('probe-err: '+e);}catch(e2){}}})();";
 
+    // 2.5.1: for other pages on the Kia host (error pages etc.), log the first 250 chars of visible text.
+    private static final String BODY_TEXT_JS =
+            "(function(){try{"
+            + "var b=(document.body&&document.body.innerText)?String(document.body.innerText):'';"
+            + "b=b.replace(/\\s+/g,' ').trim().slice(0,250);"
+            + "window.AndroidKia&&window.AndroidKia.log('body: '+b);"
+            + "}catch(e){try{window.AndroidKia&&window.AndroidKia.log('body-err: '+e);}catch(e2){}}})();";
+
     private PluginCall pendingCall;
     private Dialog dialog;
     private WebView webView;
@@ -82,7 +92,7 @@ public class KiaOAuthPlugin extends Plugin {
             call.reject("로그인 주소가 없습니다.");
             return;
         }
-        openFlow(call, url, null, null, prefix, title);
+        openFlow(call, url, null, prefix, title, null);
     }
 
     @PluginMethod
@@ -95,16 +105,29 @@ public class KiaOAuthPlugin extends Plugin {
             return;
         }
         JSObject fields = call.getObject("fields", new JSObject());
-        String html = buildAutoSubmitForm(action, fields);
-        String baseUrl = originOf(action);
-        if (baseUrl != null) {
-            // 2.5: use the consent page URL itself as the base URL (was just the origin)
-            baseUrl = baseUrl + "/web/v1/car-service/";
+        // 2.5.1: send the POST natively with WebView.postUrl (application/x-www-form-urlencoded body).
+        // 2.5 used loadDataWithBaseURL + an HTML auto-submit form, which turned into GET /api/... on the device.
+        StringBuilder sb = new StringBuilder();
+        List<String> names = new ArrayList<String>();
+        if (fields != null) {
+            Iterator<String> keys = fields.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                String value = fields.optString(key, "");
+                names.add(key);
+                if (sb.length() > 0) sb.append('&');
+                try {
+                    sb.append(URLEncoder.encode(key == null ? "" : key, "UTF-8"));
+                    sb.append('=');
+                    sb.append(URLEncoder.encode(value == null ? "" : value, "UTF-8"));
+                } catch (Exception ignored) {}
+            }
         }
-        openFlow(call, null, html, baseUrl, prefix, title);
+        byte[] body = sb.toString().getBytes(StandardCharsets.UTF_8);
+        openFlow(call, action, body, prefix, title, "postUrl: " + action + " fields=" + names);
     }
 
-    private void openFlow(final PluginCall call, final String url, final String html, final String baseUrl, String prefix, String title) {
+    private void openFlow(final PluginCall call, final String url, final byte[] postData, String prefix, String title, String note) {
         final Activity activity = getActivity();
         if (activity == null) {
             call.reject("화면을 열 수 없습니다.");
@@ -120,6 +143,7 @@ public class KiaOAuthPlugin extends Plugin {
         synchronized (logs) {
             logs.clear();
         }
+        if (note != null) addLog(note);
         final String safeTitle = (title == null) ? "" : title;
         call.setKeepAlive(true);
 
@@ -127,7 +151,7 @@ public class KiaOAuthPlugin extends Plugin {
             @Override
             public void run() {
                 try {
-                    showWebDialog(activity, safeTitle, url, html, baseUrl);
+                    showWebDialog(activity, safeTitle, url, postData);
                 } catch (Exception e) {
                     finishWithError("로그인 창을 열지 못했습니다: " + e.getMessage());
                 }
@@ -135,7 +159,7 @@ public class KiaOAuthPlugin extends Plugin {
         });
     }
 
-    private void showWebDialog(final Activity activity, String title, String url, String html, String baseUrl) {
+    private void showWebDialog(final Activity activity, String title, String url, final byte[] postData) {
         final Dialog d = new Dialog(activity, android.R.style.Theme_DeviceDefault_Light_NoActionBar);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -192,7 +216,10 @@ public class KiaOAuthPlugin extends Plugin {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request != null && request.getUrl() != null) {
-                    if (isRedirect(request.getUrl().toString())) {
+                    String ru = request.getUrl().toString();
+                    String m = request.getMethod();
+                    addLog("nav: " + (m == null || m.isEmpty() ? "" : m + " ") + pathOf(ru));
+                    if (isRedirect(ru)) {
                         view.stopLoading();
                         return true;
                     }
@@ -203,6 +230,7 @@ public class KiaOAuthPlugin extends Plugin {
             @Override
             @SuppressWarnings("deprecation")
             public boolean shouldOverrideUrlLoading(WebView view, String u) {
+                addLog("nav: " + pathOf(u));
                 if (isRedirect(u)) {
                     view.stopLoading();
                     return true;
@@ -212,9 +240,19 @@ public class KiaOAuthPlugin extends Plugin {
 
             @Override
             public void onPageStarted(WebView view, String u, Bitmap favicon) {
+                addLog("start: " + pathOf(u));
                 if (isRedirect(u)) {
                     view.stopLoading();
                 }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                try {
+                    int status = (errorResponse == null) ? 0 : errorResponse.getStatusCode();
+                    String ru = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
+                    addLog("http-err: " + status + " " + pathOf(ru));
+                } catch (Exception ignored) {}
             }
 
             @Override
@@ -230,8 +268,7 @@ public class KiaOAuthPlugin extends Plugin {
             public void onPageFinished(WebView view, String u) {
                 if (isRedirect(u)) return;
                 try {
-                    String path = (u == null) ? "" : u.split("\\?")[0];
-                    addLog("page: " + path);
+                    addLog("page: " + pathOf(u));
                     if (u != null) {
                         String ck = CookieManager.getInstance().getCookie(u);
                         addLog("cookie names: " + cookieNames(ck));
@@ -243,6 +280,12 @@ public class KiaOAuthPlugin extends Plugin {
                         view.evaluateJavascript(CONSENT_PROBE_JS, null);
                     } catch (Exception e) {
                         addLog("probe inject failed: " + e.getMessage());
+                    }
+                } else if (u != null && u.contains("prd.kr-ccapi.kia.com")) {
+                    try {
+                        view.evaluateJavascript(BODY_TEXT_JS, null);
+                    } catch (Exception e) {
+                        addLog("body probe failed: " + e.getMessage());
                     }
                 }
             }
@@ -265,11 +308,21 @@ public class KiaOAuthPlugin extends Plugin {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
 
-        if (html != null) {
-            wv.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null);
+        if (postData != null) {
+            wv.postUrl(url, postData);
         } else {
             wv.loadUrl(url);
         }
+    }
+
+    private String pathOf(String u) {
+        if (u == null) return "";
+        String out = u;
+        int q = out.indexOf('?');
+        if (q >= 0) out = out.substring(0, q);
+        int h = out.indexOf('#');
+        if (h >= 0) out = out.substring(0, h);
+        return out;
     }
 
     private boolean isRedirect(String u) {
@@ -399,39 +452,5 @@ public class KiaOAuthPlugin extends Plugin {
 
     private int dp(Activity activity, int value) {
         return (int) (value * activity.getResources().getDisplayMetrics().density);
-    }
-
-    private String originOf(String action) {
-        try {
-            Uri uri = Uri.parse(action);
-            String scheme = uri.getScheme();
-            String host = uri.getHost();
-            if (scheme != null && host != null) return scheme + "://" + host;
-        } catch (Exception ignored) {}
-        return null;
-    }
-
-    private String buildAutoSubmitForm(String action, JSObject fields) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("<!DOCTYPE html><html><head><meta charset=\"utf-8\">");
-        sb.append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-        sb.append("<style>body{background:#111827;color:#e5e7eb;font-family:sans-serif;text-align:center;padding:60px 20px;}</style>");
-        sb.append("</head><body><p>기아 커넥트 데이터 이용 동의 화면으로 이동 중입니다...</p>");
-        sb.append("<form id=\"kiaForm\" method=\"POST\" action=\"").append(escapeAttr(action)).append("\">");
-        if (fields != null) {
-            Iterator<String> keys = fields.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                String value = fields.optString(key, "");
-                sb.append("<input type=\"hidden\" name=\"").append(escapeAttr(key)).append("\" value=\"").append(escapeAttr(value)).append("\" />");
-            }
-        }
-        sb.append("</form><script>document.getElementById('kiaForm').submit();</script></body></html>");
-        return sb.toString();
-    }
-
-    private String escapeAttr(String s) {
-        if (s == null) return "";
-        return s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }
