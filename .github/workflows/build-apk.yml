@@ -8,6 +8,7 @@ on:
       - 'manifest.json'
       - 'sw.js'
       - 'icon-*.png'
+      - 'res/**'
       - 'capacitor.config.json'
       - 'package.json'
       - '.github/workflows/build-apk.yml'
@@ -64,11 +65,92 @@ jobs:
           python3 -c "import PIL" 2>/dev/null || pip3 install --break-system-packages pillow || pip3 install pillow
           python3 - << 'PYEOF'
           import os, shutil, textwrap
-          from PIL import Image
+          from PIL import Image, ImageDraw
 
-          # 1) Apply custom icon-512.png to all Android mipmap densities
-          if os.path.exists("icon-512.png"):
-              res_dir = "android/app/src/main/res"
+          # 1) Apply Liquid Glass app icon (2.6) to all Android mipmap densities
+          res_dir = "android/app/src/main/res"
+          if os.path.isdir("res"):
+              # Pre-generated Liquid Glass icon set committed in repo under res/mipmap-*/
+              # (ic_launcher, ic_launcher_round, adaptive foreground/background + mipmap-anydpi-v26 XML)
+              for folder in sorted(os.listdir("res")):
+                  src_dir = os.path.join("res", folder)
+                  if not os.path.isdir(src_dir) or not folder.startswith("mipmap"):
+                      continue
+                  dst_dir = os.path.join(res_dir, folder)
+                  os.makedirs(dst_dir, exist_ok=True)
+                  for fn in sorted(os.listdir(src_dir)):
+                      shutil.copyfile(os.path.join(src_dir, fn), os.path.join(dst_dir, fn))
+              print("Applied Liquid Glass icons from res/")
+          elif os.path.exists("icon-source.png") or os.path.exists("icon-512.png"):
+              # Fallback: regenerate the Liquid Glass icon set from the 1024px source
+              icon_src = "icon-source.png" if os.path.exists("icon-source.png") else "icon-512.png"
+              base = Image.open(icon_src).convert("RGBA")
+              legacy = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              adaptive = {
+                  "mipmap-mdpi": 108,
+                  "mipmap-hdpi": 162,
+                  "mipmap-xhdpi": 216,
+                  "mipmap-xxhdpi": 324,
+                  "mipmap-xxxhdpi": 432,
+              }
+              for folder, px in legacy.items():
+                  d = os.path.join(res_dir, folder)
+                  os.makedirs(d, exist_ok=True)
+                  base.resize((px, px), Image.LANCZOS).save(os.path.join(d, "ic_launcher.png"), "PNG")
+                  ss = px * 4
+                  cmask = Image.new("L", (ss, ss), 0)
+                  ImageDraw.Draw(cmask).ellipse((0, 0, ss - 1, ss - 1), fill=255)
+                  cmask = cmask.resize((px, px), Image.LANCZOS)
+                  rnd = base.resize((px, px), Image.LANCZOS)
+                  rnd.putalpha(cmask)
+                  rnd.save(os.path.join(d, "ic_launcher_round.png"), "PNG")
+              for folder, canvas_px in adaptive.items():
+                  d = os.path.join(res_dir, folder)
+                  os.makedirs(d, exist_ok=True)
+                  view_px = max(1, round(canvas_px * 72 / 108))
+                  view = base.resize((view_px, view_px), Image.LANCZOS)
+                  off = (canvas_px - view_px) // 2
+                  bgimg = Image.new("RGBA", (canvas_px, canvas_px), (0, 0, 0, 255))
+                  bgimg.paste(view, (off, off))
+                  pxs = bgimg.load()
+                  for y in range(off, off + view_px):
+                      lc = pxs[off, y]
+                      rc = pxs[off + view_px - 1, y]
+                      for x in range(0, off):
+                          pxs[x, y] = lc
+                      for x in range(off + view_px, canvas_px):
+                          pxs[x, y] = rc
+                  for x in range(canvas_px):
+                      tc = pxs[x, off]
+                      bc = pxs[x, off + view_px - 1]
+                      for y in range(0, off):
+                          pxs[x, y] = tc
+                      for y in range(off + view_px, canvas_px):
+                          pxs[x, y] = bc
+                  bgimg.save(os.path.join(d, "ic_launcher_background.png"), "PNG")
+                  fg = Image.new("RGBA", (canvas_px, canvas_px), (0, 0, 0, 0))
+                  fg.paste(view, (off, off))
+                  fg.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG")
+              anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+              os.makedirs(anydpi, exist_ok=True)
+              adaptive_xml = (
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  '    <background android:drawable="@mipmap/ic_launcher_background" />\n'
+                  '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+                  '</adaptive-icon>\n'
+              )
+              for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  with open(os.path.join(anydpi, xml_name), "w", encoding="utf-8") as f:
+                      f.write(adaptive_xml)
+              print("Generated Liquid Glass icons from", icon_src)
+          elif os.path.exists("icon-512.png"):
               anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
               if os.path.exists(anydpi):
                   shutil.rmtree(anydpi)
@@ -718,7 +800,7 @@ jobs:
                       try {
                           URL u = new URL(action);
                           String origin = originOf(action);
-                          if (origin == null) origin = "https://prd.kr-ccapi.kia.com";
+                          if (origin == null) origin = "https://dev.kr-ccapi.kia.com";
                           conn = (HttpURLConnection) u.openConnection();
                           conn.setRequestMethod("POST");
                           conn.setInstanceFollowRedirects(false);
@@ -801,7 +883,7 @@ jobs:
                   private void onPostResult(final Activity activity, final String title, final String action, final PostResult r) {
                       if (responded) return;
                       String origin = originOf(action);
-                      if (origin == null) origin = "https://prd.kr-ccapi.kia.com";
+                      if (origin == null) origin = "https://dev.kr-ccapi.kia.com";
 
                       // Store every Set-Cookie header exactly as received, using the origin as the target URL, then flush.
                       try {
@@ -1025,7 +1107,7 @@ jobs:
                                   } catch (Exception e) {
                                       addLog("probe inject failed: " + e.getMessage());
                                   }
-                              } else if (u != null && u.contains("prd.kr-ccapi.kia.com")) {
+                              } else if (u != null && u.contains("dev.kr-ccapi.kia.com")) {
                                   try {
                                       view.evaluateJavascript(BODY_TEXT_JS, null);
                                   } catch (Exception e) {
@@ -1468,8 +1550,8 @@ jobs:
           import os, re
           gradle_path = "android/app/build.gradle"
           run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
-          ver_code = 25300 + run_num
-          ver_name = "2.5.3"
+          ver_code = 26000 + run_num
+          ver_name = "2.6.0"
           with open(gradle_path, "r", encoding="utf-8") as f:
               g = f.read()
           g = re.sub(r"versionCode\s+\d+", f"versionCode {ver_code}", g, count=1)
