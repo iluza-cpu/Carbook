@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내차계부 · 기아 계정 연결</title>
+<style>
+  html,body{margin:0;height:100%;font-family:-apple-system,'Pretendard',sans-serif;background:#f6f7f9;color:#1c1e21}
+  main{max-width:420px;margin:0 auto;padding:56px 24px;text-align:center}
+  h1{font-size:20px;margin:0 0 12px}
+  p{font-size:15px;line-height:1.6;color:#555;margin:0 0 28px}
+  a.btn{display:block;padding:16px;border-radius:14px;background:#1f6feb;color:#fff;text-decoration:none;font-size:17px;font-weight:600}
+  small{display:block;margin-top:18px;color:#8a8f98;font-size:12px;word-break:break-all}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">기아 계정 연결 중…</h1>
+  <p id="desc">잠시 후 내차계부 앱으로 돌아갑니다.<br>돌아가지 않으면 아래 버튼을 눌러 주세요.</p>
+  <a class="btn" id="go" href="mycarbook://oauth/kia">내차계부로 돌아가기</a>
+  <small id="detail"></small>
+</main>
+<script>
+(function () {
+  var q = location.search || '';
+  var target = 'mycarbook://oauth/kia' + q;
+  var go = document.getElementById('go');
+  go.setAttribute('href', target);
+  if (/[?&]code=/.test(q)) {
+    setTimeout(function () { location.href = target; }, 250);
+  } else if (/[?&]error=/.test(q) || /[?&]errCode=/.test(q)) {
+    document.getElementById('title').textContent = '연결이 완료되지 않았어요';
+    document.getElementById('desc').textContent = '아래 버튼을 눌러 앱으로 돌아가 다시 시도해 주세요.';
+  } else {
+    document.getElementById('title').textContent = '연결 정보가 없어요';
+  }
+  document.getElementById('detail').textContent = q ? q.replace(/[?&]/, '') : '';
+})();
+</script>
+</body>
+</html>
