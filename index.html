@@ -3,66 +3,89 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0b111c" id="metaThemeColor" />
+<meta name="theme-color" content="#071521" id="metaThemeColor" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>내차계부</title>
 <link rel="manifest" href="./manifest.json" />
-<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<link rel="icon" type="image/png" href="./icon-192.png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';document.head.appendChild(s);"></script>
 <style>
+  /* ============================================================
+     Carbook 2.6 — iOS 26 Liquid Glass Edition
+     ============================================================ */
   :root {
-    --bg-base: #0b111c;
-    --bg-grad: radial-gradient(circle at 20% 0%, #17253b 0%, #0b111c 60%, #070b12 100%);
-    --card-bg: rgba(24, 33, 48, 0.72);
-    --card-bg-strong: rgba(20, 28, 42, 0.88);
-    --card-border: rgba(255, 255, 255, 0.12);
-    --text-main: #f3f6fb;
-    --text-sub: #9fb0c7;
-    --text-muted: #6e8099;
-    --accent: #34e89e;
-    --accent-dark: #10b981;
-    --accent-text: #062216;
-    --blue: #38bdf8;
-    --warn: #facc15;
-    --danger: #f87171;
-    --nav-bg: rgba(15, 22, 34, 0.86);
-    --input-bg: rgba(255, 255, 255, 0.08);
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --bg-base: #071521;
+    --bg-grad:
+      radial-gradient(1100px 760px at 10% -8%, rgba(56, 189, 248, 0.36), transparent 62%),
+      radial-gradient(900px 700px at 94% 6%, rgba(45, 212, 191, 0.30), transparent 64%),
+      radial-gradient(900px 800px at 50% 110%, rgba(99, 102, 241, 0.22), transparent 62%),
+      linear-gradient(165deg, #081b2d 0%, #0a2236 46%, #06131f 100%);
+    --card-bg: rgba(255, 255, 255, 0.085);
+    --card-bg-strong: rgba(14, 30, 46, 0.86);
+    --card-border: rgba(255, 255, 255, 0.18);
+    --hairline: rgba(255, 255, 255, 0.55);
+    --text-main: #f4f9ff;
+    --text-sub: rgba(224, 238, 252, 0.74);
+    --text-muted: rgba(196, 216, 238, 0.52);
+    --accent: #5eead4;
+    --accent-2: #38bdf8;
+    --accent-dark: #14b8a6;
+    --accent-text: #04231f;
+    --blue: #7dd3fc;
+    --warn: #fcd34d;
+    --danger: #fb7185;
+    --nav-bg: rgba(10, 26, 42, 0.74);
+    --input-bg: rgba(255, 255, 255, 0.10);
+    --input-border: rgba(255, 255, 255, 0.16);
+    --shadow: 0 16px 38px rgba(2, 10, 20, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    --shadow-soft: 0 8px 22px rgba(2, 10, 20, 0.28);
     --photo-overlay: 0.52;
-    --blur: 14px;
+    --blur: 22px;
+    --radius-card: 22px;
   }
 
   body.theme-light {
-    --bg-base: #f2f5f9;
-    --bg-grad: linear-gradient(180deg, #eef2f7 0%, #f8fafc 100%);
-    --card-bg: rgba(255, 255, 255, 0.88);
-    --card-bg-strong: rgba(255, 255, 255, 0.96);
-    --card-border: rgba(15, 23, 42, 0.09);
-    --text-main: #0f172a;
-    --text-sub: #475569;
-    --text-muted: #94a3b8;
-    --accent: #10b981;
-    --accent-dark: #059669;
+    --bg-base: #e9f3fb;
+    --bg-grad:
+      radial-gradient(1100px 800px at 8% -10%, rgba(125, 211, 252, 0.60), transparent 62%),
+      radial-gradient(900px 700px at 96% 4%, rgba(153, 246, 228, 0.55), transparent 64%),
+      radial-gradient(820px 720px at 50% 112%, rgba(196, 181, 253, 0.36), transparent 62%),
+      linear-gradient(165deg, #f4f9ff 0%, #e8f2fc 48%, #eef8f4 100%);
+    --card-bg: rgba(255, 255, 255, 0.58);
+    --card-bg-strong: rgba(250, 253, 255, 0.88);
+    --card-border: rgba(255, 255, 255, 0.88);
+    --hairline: rgba(255, 255, 255, 0.98);
+    --text-main: #0b2033;
+    --text-sub: #3d5a75;
+    --text-muted: #7b93a8;
+    --accent: #0d9488;
+    --accent-2: #0284c7;
+    --accent-dark: #0f766e;
     --accent-text: #ffffff;
     --blue: #0284c7;
     --warn: #d97706;
-    --danger: #dc2626;
-    --nav-bg: rgba(255, 255, 255, 0.92);
-    --input-bg: rgba(15, 23, 42, 0.05);
-    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --danger: #e11d48;
+    --nav-bg: rgba(255, 255, 255, 0.80);
+    --input-bg: rgba(255, 255, 255, 0.66);
+    --input-border: rgba(11, 32, 51, 0.12);
+    --shadow: 0 16px 36px rgba(30, 80, 120, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-soft: 0 8px 20px rgba(30, 80, 120, 0.12);
   }
 
   body.theme-photo {
-    --card-bg: rgba(18, 24, 34, 0.62);
-    --card-bg-strong: rgba(16, 22, 32, 0.82);
-    --card-border: rgba(255, 255, 255, 0.18);
+    --card-bg: rgba(14, 26, 38, 0.52);
+    --card-bg-strong: rgba(12, 24, 36, 0.82);
+    --card-border: rgba(255, 255, 255, 0.22);
+    --hairline: rgba(255, 255, 255, 0.6);
     --text-main: #ffffff;
-    --text-sub: #d7e2f0;
-    --text-muted: #9fb0c7;
-    --nav-bg: rgba(14, 19, 28, 0.78);
-    --input-bg: rgba(255, 255, 255, 0.12);
+    --text-sub: #dbe7f5;
+    --text-muted: #a8bcd2;
+    --nav-bg: rgba(10, 22, 34, 0.72);
+    --input-bg: rgba(255, 255, 255, 0.14);
+    --input-border: rgba(255, 255, 255, 0.22);
+    --shadow: 0 16px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   }
 
   * {
@@ -74,13 +97,16 @@
     margin: 0;
     padding: 0;
     min-height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     background: var(--bg-base);
     color: var(--text-main);
     overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
   }
 
-  /* Background Layer */
+  /* Background Layer — soft ocean / ice mesh gradient */
   #bgLayer {
     position: fixed;
     inset: 0;
@@ -89,6 +115,20 @@
     background-size: cover;
     background-position: center;
     transition: background 0.35s ease;
+  }
+  #bgLayer::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(520px 320px at 78% 88%, rgba(94, 234, 212, 0.14), transparent 70%),
+      radial-gradient(460px 300px at 12% 70%, rgba(125, 211, 252, 0.12), transparent 72%);
+    pointer-events: none;
+  }
+  body.theme-light #bgLayer::after {
+    background:
+      radial-gradient(520px 320px at 78% 88%, rgba(45, 212, 191, 0.16), transparent 70%),
+      radial-gradient(460px 300px at 12% 70%, rgba(125, 211, 252, 0.20), transparent 72%);
   }
   #bgOverlay {
     position: fixed;
@@ -107,9 +147,39 @@
     max-width: 480px;
     margin: 0 auto;
     min-height: 100vh;
-    padding: max(22px, calc(16px + env(safe-area-inset-top))) 16px calc(92px + env(safe-area-inset-bottom));
+    padding: max(20px, calc(14px + env(safe-area-inset-top))) 16px calc(152px + env(safe-area-inset-bottom));
     position: relative;
     transition: max-width 0.25s ease;
+  }
+
+  /* Liquid Glass Card */
+  .glass {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 34%, rgba(255, 255, 255, 0.05) 100%),
+      var(--card-bg);
+    backdrop-filter: blur(var(--blur)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--hairline), transparent);
+    pointer-events: none;
+    opacity: 0.9;
+    z-index: 1;
+  }
+  body.theme-light .glass {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.28) 36%, rgba(255, 255, 255, 0.4) 100%),
+      var(--card-bg);
   }
 
   /* Icon Picker Grid */
@@ -117,7 +187,7 @@
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 7px;
-    max-height: 184px;
+    max-height: 190px;
     overflow-y: auto;
     padding: 4px 2px;
   }
@@ -127,29 +197,31 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    padding: 7px 4px;
-    border-radius: 12px;
+    padding: 8px 4px;
+    border-radius: 14px;
     border: 1px solid var(--card-border);
     background: var(--input-bg);
     color: var(--text-sub);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.18s ease;
+    font-family: inherit;
   }
   .icon-opt .em { font-size: 20px; line-height: 1.1; }
   .icon-opt .lb { font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .icon-opt.active {
     border-color: var(--accent);
-    background: rgba(52, 232, 158, 0.18);
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.28), rgba(56, 189, 248, 0.16));
     color: var(--text-main);
-    box-shadow: 0 0 0 1px var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 6px 14px rgba(56, 189, 248, 0.2);
   }
 
   .cons-type-tag {
     font-size: 10.5px;
     font-weight: 700;
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: 999px;
     background: var(--input-bg);
+    border: 1px solid var(--card-border);
     color: var(--text-sub);
     margin-left: 4px;
   }
@@ -170,7 +242,7 @@
       padding-right: 24px;
     }
     .bottom-nav {
-      max-width: 1040px;
+      max-width: 700px;
     }
     .fab {
       right: max(24px, calc(50% - 496px));
@@ -236,24 +308,963 @@
     .settings-grid .set-card {
       margin-bottom: 0;
     }
-    .settings-grid .set-card-full {
-      grid-column: 1 / -1;
+    .modal-backdrop {
+      align-items: center;
     }
     .modal-sheet {
       max-width: 620px;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      margin: 18px;
+      padding-bottom: 22px;
     }
   }
 
-  /* Guide Modal Steps */
+  /* Top Header */
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 0 2px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 12px rgba(2, 10, 20, 0.35);
+  }
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)), var(--card-bg);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-soft);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .pill-btn:active { transform: scale(0.96); }
+
+  /* Vehicle Bar */
+  .vehicle-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .vehicle-selector {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 13px 6px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03)), var(--card-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-soft);
+    cursor: pointer;
+    position: relative;
+  }
+  .vehicle-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.32), rgba(56, 189, 248, 0.18));
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    overflow: hidden;
+  }
+  .vehicle-selector-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vehicle-chevron {
+    color: var(--text-sub);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .add-car-btn {
+    padding: 11px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)), var(--card-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-soft);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .add-car-btn:active { transform: scale(0.96); }
+
+  /* Summary Grid Card */
+  .summary-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 18px 16px;
+    margin-bottom: 14px;
+    position: relative;
+    border-radius: 24px;
+  }
+  .summary-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .summary-col:first-child {
+    padding-right: 12px;
+    border-right: 1px solid var(--card-border);
+  }
+  .summary-col:last-child {
+    padding-left: 14px;
+  }
+  .summary-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .edit-mini {
+    background: none;
+    border: none;
+    color: var(--text-sub);
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 8px;
+  }
+  .edit-mini:hover { background: var(--input-bg); }
+  .odo-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .summary-big {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    line-height: 1.18;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .summary-sub strong.eff { color: var(--blue); font-weight: 700; }
+  .summary-sub strong.cost { color: var(--text-main); font-weight: 700; }
+
+  /* Odometer "기아 자동" Liquid Glass Badge */
+  .odo-auto-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px 4px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: -0.1px;
+    line-height: 1.1;
+    color: var(--accent);
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.26), rgba(56, 189, 248, 0.12));
+    border: 1px solid rgba(94, 234, 212, 0.48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px rgba(56, 189, 248, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transform: translateY(-1px);
+  }
+  .odo-auto-badge .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .odo-auto-badge .time {
+    font-weight: 600;
+    opacity: 0.85;
+    font-size: 10px;
+  }
+  body.theme-light .odo-auto-badge {
+    color: #0f766e;
+    border-color: rgba(13, 148, 136, 0.42);
+    background: linear-gradient(180deg, rgba(153, 246, 228, 0.85), rgba(186, 230, 253, 0.55));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(56, 189, 248, 0.2);
+  }
+
+  /* Auto Fuel Detect Card */
+  .detect-card {
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(94, 234, 212, 0.55);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)),
+      linear-gradient(135deg, rgba(16, 185, 129, 0.30), rgba(12, 34, 44, 0.72));
+    box-shadow: 0 12px 30px rgba(45, 212, 191, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    position: relative;
+    animation: slideDown 0.3s ease;
+  }
+  body.theme-light .detect-card {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.25)),
+      linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(255, 255, 255, 0.6));
+    box-shadow: 0 10px 24px rgba(16, 185, 129, 0.18);
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .detect-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .detect-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .detect-badge-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #5eead4, #38bdf8);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #04231f;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px rgba(56, 189, 248, 0.35);
+  }
+  .detect-close {
+    background: none;
+    border: none;
+    color: var(--text-sub);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .detect-desc {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-bottom: 12px;
+  }
+  .detect-cta {
+    width: 100%;
+    padding: 13px 14px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #7ff0dc 0%, #2dd4bf 48%, #38bdf8 100%);
+    color: #04231f;
+    font-size: 14.5px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 8px 20px rgba(45, 212, 191, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  .detect-cta:active { transform: scale(0.98); }
+
+  /* Quick Action Row */
+  .quick-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .quick-btn {
+    padding: 14px 12px;
+    border-radius: 18px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03)), var(--card-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-soft);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .quick-btn.primary {
+    border-color: rgba(94, 234, 212, 0.5);
+    color: var(--accent);
+    background:
+      linear-gradient(180deg, rgba(94, 234, 212, 0.22), rgba(56, 189, 248, 0.08)),
+      var(--card-bg);
+  }
+  .quick-btn:active { transform: scale(0.97); }
+
+  /* Section Header */
+  .sec-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 4px 12px;
+  }
+  .sec-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.35px;
+  }
+
+  /* Consumable Cards */
+  .cons-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .cons-card {
+    padding: 15px 16px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .cons-card:active { transform: scale(0.99); }
+  .cons-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-right: 22px;
+    gap: 8px;
+  }
+  .cons-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    min-width: 0;
+  }
+  .cons-ico {
+    font-size: 18px;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    flex-shrink: 0;
+  }
+  .cons-status {
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .st-ok { color: var(--accent); }
+  .st-warn { color: var(--warn); }
+  .st-danger { color: var(--danger); }
+
+  .cons-del-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .cons-del-btn:hover { background: var(--input-bg); color: var(--danger); }
+
+  .bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+    margin-bottom: 9px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .fill-ok { background: linear-gradient(90deg, #2dd4bf, #5eead4); }
+  .fill-warn { background: linear-gradient(90deg, #f59e0b, #fcd34d); }
+  .fill-danger { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+
+  .cons-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .cons-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 11px;
+    padding-top: 11px;
+    border-top: 1px solid var(--card-border);
+  }
+  .btn-xs {
+    flex: 1;
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn-xs.accent {
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.26), rgba(56, 189, 248, 0.12));
+    border-color: rgba(94, 234, 212, 0.45);
+    color: var(--accent);
+  }
+  body.theme-light .btn-xs.accent { color: #0f766e; }
+
+  /* Records Tab */
+  .filter-row {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)), var(--card-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .chip.active {
+    background: linear-gradient(180deg, #7ff0dc 0%, #2dd4bf 50%, #38bdf8 100%);
+    color: #04231f;
+    border-color: transparent;
+    font-weight: 800;
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  body.theme-light .chip.active { color: #ffffff; }
+  .search-input {
+    width: 100%;
+    padding: 12px 15px;
+    border-radius: 15px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .search-input:focus {
+    border-color: rgba(94, 234, 212, 0.75);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16);
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .rec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rec-item {
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .rec-item:active { transform: scale(0.99); }
+  .rec-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)), var(--input-bg);
+    border: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+  .rec-body { flex: 1; min-width: 0; }
+  .rec-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rec-meta {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rec-right {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .rec-amt {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .rec-eff {
+    font-size: 11.5px;
+    color: var(--blue);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  /* Settings & Stats */
+  .set-card {
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .set-card-full { grid-column: 1 / -1; }
+  .set-title {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .seg-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+  }
+  .seg-btn {
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #7ff0dc 0%, #2dd4bf 50%, #38bdf8 100%);
+    color: #04231f;
+    font-weight: 800;
+    box-shadow: 0 6px 14px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  body.theme-light .seg-btn.active { color: #ffffff; }
+  .set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--card-border);
+    gap: 10px;
+  }
+  .set-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .set-row-label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .set-row-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .btn-block {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)), var(--input-bg);
+    color: var(--text-main);
+    font-size: 13.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.10);
+    transition: transform 0.15s ease, background 0.2s ease;
+    word-break: keep-all;
+  }
+  .btn-block:active { transform: scale(0.985); }
+  .btn-block.primary {
+    background: linear-gradient(180deg, #7ff0dc 0%, #2dd4bf 48%, #38bdf8 100%);
+    color: #04231f;
+    border: none;
+    box-shadow: 0 8px 20px rgba(45, 212, 191, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  body.theme-light .btn-block.primary { color: #ffffff; }
+  .btn-block.danger {
+    color: var(--danger);
+    border-color: rgba(251, 113, 133, 0.38);
+    background: rgba(251, 113, 133, 0.08);
+  }
+
+  /* Settings Accordion Cards (Kia Connect / Opinet) — one-line summary, tap to expand */
+  .set-card.acc {
+    padding: 0;
+    overflow: hidden;
+  }
+  .acc-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 16px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .acc-head:active { background: rgba(255, 255, 255, 0.04); }
+  .acc-title-wrap { flex: 1; min-width: 0; }
+  .acc-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .acc-summary {
+    margin-top: 5px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.35;
+  }
+  .acc-summary .ok { color: var(--accent); font-weight: 800; }
+  body.theme-light .acc-summary .ok { color: #0f766e; }
+  .acc-chevron {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-sub);
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    font-size: 10px;
+    flex-shrink: 0;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s ease;
+  }
+  .set-card.acc.open .acc-chevron {
+    transform: rotate(180deg);
+    background: rgba(94, 234, 212, 0.2);
+    color: var(--accent);
+  }
+  .acc-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .acc-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
+  .set-card.acc.open .acc-body {
+    grid-template-rows: 1fr;
+  }
+  .acc-inner-pad {
+    padding: 2px 16px 16px;
+  }
+  .acc-inner-pad .field:first-child { margin-top: 4px; }
+
+  /* Kia debug log (collapsed by default) */
+  .kia-log-toggle {
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 13px;
+    border: 1px dashed var(--card-border);
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .kia-log-toggle:active { background: var(--input-bg); }
+  .kia-debug-log {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.30);
+    border: 1px solid var(--card-border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.5;
+    word-break: break-all;
+    white-space: pre-wrap;
+    color: var(--text-sub);
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  body.theme-light .kia-debug-log {
+    background: rgba(15, 40, 60, 0.06);
+    color: #3d5a75;
+  }
+
+  /* Guide entry (one-line card in settings) */
+  .guide-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 15px 16px;
+    text-align: left;
+    color: var(--text-main);
+    font-family: inherit;
+    cursor: pointer;
+    margin-bottom: 14px;
+    grid-column: 1 / -1;
+    transition: transform 0.15s ease;
+  }
+  .guide-entry:active { transform: scale(0.99); }
+  .guide-entry .ge-ico {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.30), rgba(56, 189, 248, 0.14));
+    border: 1px solid rgba(94, 234, 212, 0.42);
+    flex-shrink: 0;
+  }
+  .guide-entry .ge-title { display: block; font-size: 14.5px; font-weight: 800; }
+  .guide-entry .ge-sub { display: block; font-size: 12px; color: var(--text-sub); margin-top: 3px; line-height: 1.35; }
+  .guide-entry .ge-chev { margin-left: auto; color: var(--text-muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
+
+  /* Guide Modal (iOS sheet) */
+  .guide-hero {
+    padding: 14px 15px;
+    border-radius: 18px;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, rgba(94, 234, 212, 0.20), rgba(56, 189, 248, 0.12));
+    border: 1px solid rgba(94, 234, 212, 0.34);
+  }
+  .guide-hero-title { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+  .guide-hero-sub { font-size: 12.5px; color: var(--text-sub); margin-top: 4px; line-height: 1.5; }
   .guide-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin-bottom: 14px;
   }
+  .guide-sec {
+    border-radius: 18px;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    overflow: hidden;
+  }
+  .guide-sec-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 800;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .guide-sec-head .g-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.26), rgba(56, 189, 248, 0.12));
+    border: 1px solid rgba(94, 234, 212, 0.36);
+    flex-shrink: 0;
+  }
+  .guide-sec-head .chev {
+    margin-left: auto;
+    color: var(--text-sub);
+    font-size: 13px;
+    transition: transform 0.26s ease;
+  }
+  .guide-sec.open .guide-sec-head .chev { transform: rotate(180deg); }
+  .guide-sec-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .guide-sec.open .guide-sec-body { grid-template-rows: 1fr; }
+  .guide-sec-inner { overflow: hidden; min-height: 0; }
+  .guide-sec-content {
+    padding: 0 14px 14px;
+    font-size: 12.8px;
+    color: var(--text-sub);
+    line-height: 1.62;
+  }
+  .guide-sec-content b, .guide-sec-content strong { color: var(--text-main); font-weight: 700; }
+  .guide-steps { margin: 2px 0 0; padding-left: 18px; }
+  .guide-steps li { margin: 6px 0; }
+  .guide-steps li::marker { color: var(--accent); font-weight: 800; }
+  .guide-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(127, 127, 127, 0.20);
+    color: var(--text-main);
+    word-break: break-all;
+  }
+  .guide-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: var(--blue);
+    font-weight: 700;
+    text-decoration: none;
+    word-break: break-all;
+    font-size: 12px;
+  }
+  body.theme-light .guide-link { color: #0369a1; }
+  .guide-copy {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    margin-left: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: var(--input-bg);
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .guide-copy:active { transform: scale(0.96); }
+  .guide-callout {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .guide-callout b { color: var(--text-main); }
+  .guide-callout ul { margin: 4px 0 0; padding-left: 16px; }
+  .guide-callout li { margin: 3px 0; }
+
+  /* Legacy guide-step blocks (backup done modal) */
   .guide-step {
-    padding: 12px 13px;
-    border-radius: 14px;
+    padding: 13px 14px;
+    border-radius: 16px;
     background: var(--input-bg);
     border: 1px solid var(--card-border);
   }
@@ -271,13 +1282,14 @@
     line-height: 1.5;
   }
 
-  
   /* Native Captured Payments Card */
   .pay-inbox-card {
-    padding: 14px 15px;
+    padding: 15px 16px;
     margin-bottom: 14px;
-    border: 1.5px solid rgba(52, 232, 158, 0.55);
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), var(--card-bg));
+    border: 1px solid rgba(94, 234, 212, 0.5);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03)),
+      linear-gradient(135deg, rgba(16, 185, 129, 0.18), var(--card-bg));
   }
   .pay-inbox-head {
     display: flex;
@@ -303,7 +1315,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 10px 11px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--input-bg);
     border: 1px solid var(--card-border);
   }
@@ -334,7 +1346,7 @@
   }
   .fuel-hint {
     font-size: 12px;
-    line-height: 1.4;
+    line-height: 1.45;
     margin: -4px 0 10px;
   }
   .pay-inbox-btns {
@@ -344,598 +1356,47 @@
     flex-shrink: 0;
   }
   .pay-mini-btn {
-    padding: 6px 9px;
-    border-radius: 9px;
+    padding: 7px 10px;
+    border-radius: 10px;
     border: 1px solid var(--card-border);
     background: var(--card-bg);
     color: var(--text-main);
     font-size: 11.5px;
     font-weight: 700;
+    font-family: inherit;
     cursor: pointer;
     white-space: nowrap;
   }
   .pay-mini-btn.fuel {
-    background: var(--accent);
-    color: var(--accent-text);
+    background: linear-gradient(180deg, #7ff0dc, #38bdf8);
+    color: #04231f;
     border-color: transparent;
   }
   .pay-mini-btn.del {
-    padding: 6px 7px;
+    padding: 7px 8px;
     color: var(--text-muted);
     background: transparent;
     border: none;
     font-size: 15px;
   }
   .perm-badge {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     padding: 3px 9px;
     border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
   }
   .perm-badge.on {
-    background: rgba(52, 232, 158, 0.18);
+    background: rgba(94, 234, 212, 0.18);
+    border-color: rgba(94, 234, 212, 0.35);
     color: var(--accent);
   }
+  body.theme-light .perm-badge.on { color: #0f766e; }
   .perm-badge.off {
-    background: rgba(248, 113, 113, 0.18);
+    background: rgba(251, 113, 133, 0.16);
+    border-color: rgba(251, 113, 133, 0.3);
     color: var(--danger);
-  }
-
-  /* Glass Card */
-  .glass {
-    background: var(--card-bg);
-    backdrop-filter: blur(var(--blur));
-    -webkit-backdrop-filter: blur(var(--blur));
-    border: 1px solid var(--card-border);
-    border-radius: 18px;
-    box-shadow: var(--shadow);
-  }
-
-  /* Top Header */
-  .top-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: -0.4px;
-  }
-  .brand-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    object-fit: cover;
-  }
-  .pill-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--card-border);
-    background: var(--card-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: var(--text-main);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .pill-btn:active { transform: scale(0.97); }
-
-  /* Vehicle Bar */
-  .vehicle-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .vehicle-selector {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 12px 6px 6px;
-    border-radius: 999px;
-    border: 1px solid var(--card-border);
-    background: var(--card-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    cursor: pointer;
-    position: relative;
-  }
-  .vehicle-thumb {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(255,255,255,0.3);
-    background: rgba(52, 232, 158, 0.15);
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-  }
-  .vehicle-selector-text {
-    flex: 1;
-    min-width: 0;
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .vehicle-chevron {
-    color: var(--text-sub);
-    font-size: 12px;
-    flex-shrink: 0;
-  }
-  .add-car-btn {
-    padding: 10px 13px;
-    border-radius: 999px;
-    border: 1px solid var(--card-border);
-    background: var(--card-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: var(--text-main);
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .add-car-btn:active { transform: scale(0.97); }
-
-  /* Summary Grid Card */
-  .summary-card {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 16px;
-    margin-bottom: 14px;
-    position: relative;
-  }
-  .summary-col {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .summary-col:first-child {
-    padding-right: 12px;
-    border-right: 1px solid var(--card-border);
-  }
-  .summary-col:last-child {
-    padding-left: 14px;
-  }
-  .summary-label-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12.5px;
-    color: var(--text-sub);
-    font-weight: 500;
-  }
-  .edit-mini {
-    background: none;
-    border: none;
-    color: var(--text-sub);
-    font-size: 11.5px;
-    cursor: pointer;
-    padding: 2px 4px;
-    border-radius: 6px;
-  }
-  .edit-mini:hover { background: var(--input-bg); }
-  .summary-big {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    line-height: 1.2;
-  }
-  .summary-sub {
-    font-size: 12.5px;
-    color: var(--text-sub);
-    margin-top: 2px;
-  }
-  .summary-sub strong.eff { color: var(--blue); font-weight: 700; }
-  .summary-sub strong.cost { color: var(--text-main); font-weight: 700; }
-
-  /* Auto Fuel Detect Card */
-  .detect-card {
-    padding: 15px 16px;
-    margin-bottom: 14px;
-    border: 1.5px solid rgba(52, 232, 158, 0.72);
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(16, 36, 34, 0.78));
-    box-shadow: 0 0 22px rgba(52, 232, 158, 0.2);
-    position: relative;
-    animation: slideDown 0.3s ease;
-  }
-  body.theme-light .detect-card {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(255, 255, 255, 0.96));
-    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.16);
-  }
-  @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .detect-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-  }
-  .detect-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 16px;
-    font-weight: 800;
-  }
-  .detect-badge-icon {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #34e89e, #0284c7);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    color: #fff;
-  }
-  .detect-close {
-    background: none;
-    border: none;
-    color: var(--text-sub);
-    font-size: 18px;
-    cursor: pointer;
-    padding: 2px 6px;
-  }
-  .detect-desc {
-    font-size: 13px;
-    color: var(--text-sub);
-    margin-bottom: 12px;
-  }
-  .detect-cta {
-    width: 100%;
-    padding: 12px 14px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(90deg, #34e89e, #22c55e);
-    color: #052214;
-    font-size: 14.5px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
-  }
-  .detect-cta:active { transform: scale(0.98); }
-
-  /* Quick Action Row */
-  .quick-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .quick-btn {
-    padding: 11px 12px;
-    border-radius: 14px;
-    border: 1px solid var(--card-border);
-    background: var(--card-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: var(--text-main);
-    font-size: 13px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-  }
-  .quick-btn.primary {
-    border-color: rgba(52, 232, 158, 0.45);
-    color: var(--accent);
-  }
-  .quick-btn:active { transform: scale(0.98); }
-
-  /* Section Header */
-  .sec-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 4px 2px 11px;
-  }
-  .sec-title {
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: -0.3px;
-  }
-
-  /* Consumable Cards */
-  .cons-list {
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-  }
-  .cons-card {
-    padding: 14px 15px;
-    position: relative;
-    cursor: pointer;
-    transition: transform 0.15s ease;
-  }
-  .cons-card:active { transform: scale(0.99); }
-  .cons-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 9px;
-    padding-right: 22px;
-  }
-  .cons-name-wrap {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 15px;
-    font-weight: 700;
-  }
-  .cons-ico {
-    font-size: 19px;
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--input-bg);
-  }
-  .cons-status {
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .st-ok { color: var(--accent); }
-  .st-warn { color: var(--warn); }
-  .st-danger { color: var(--danger); }
-
-  .cons-del-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: 16px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .cons-del-btn:hover { background: var(--input-bg); color: var(--danger); }
-
-  .bar-track {
-    width: 100%;
-    height: 8px;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.22);
-    overflow: hidden;
-    margin-bottom: 8px;
-  }
-  .bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.4s ease;
-  }
-  .fill-ok { background: linear-gradient(90deg, #10b981, #34e89e); }
-  .fill-warn { background: linear-gradient(90deg, #f59e0b, #facc15); }
-  .fill-danger { background: linear-gradient(90deg, #ef4444, #f87171); }
-
-  .cons-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12.5px;
-    color: var(--text-sub);
-  }
-  .cons-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--card-border);
-  }
-  .btn-xs {
-    flex: 1;
-    padding: 8px 10px;
-    border-radius: 10px;
-    border: 1px solid var(--card-border);
-    background: var(--input-bg);
-    color: var(--text-main);
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .btn-xs.accent {
-    background: rgba(52, 232, 158, 0.16);
-    border-color: rgba(52, 232, 158, 0.45);
-    color: var(--accent);
-  }
-
-  /* Records Tab */
-  .filter-row {
-    display: flex;
-    gap: 7px;
-    overflow-x: auto;
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-    scrollbar-width: none;
-  }
-  .filter-row::-webkit-scrollbar { display: none; }
-  .chip {
-    padding: 7px 13px;
-    border-radius: 999px;
-    border: 1px solid var(--card-border);
-    background: var(--card-bg);
-    color: var(--text-sub);
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .chip.active {
-    background: var(--accent);
-    color: var(--accent-text);
-    border-color: transparent;
-  }
-  .search-input {
-    width: 100%;
-    padding: 10px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--card-border);
-    background: var(--card-bg);
-    color: var(--text-main);
-    font-size: 14px;
-    margin-bottom: 12px;
-    outline: none;
-  }
-  .rec-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .rec-item {
-    padding: 13px 14px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-  }
-  .rec-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: var(--input-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 19px;
-    flex-shrink: 0;
-  }
-  .rec-body { flex: 1; min-width: 0; }
-  .rec-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .rec-meta {
-    font-size: 12px;
-    color: var(--text-sub);
-    margin-top: 3px;
-  }
-  .rec-right {
-    text-align: right;
-    flex-shrink: 0;
-  }
-  .rec-amt {
-    font-size: 15px;
-    font-weight: 800;
-  }
-  .rec-eff {
-    font-size: 11.5px;
-    color: var(--blue);
-    font-weight: 600;
-    margin-top: 2px;
-  }
-
-  /* Settings & Stats */
-  .set-card {
-    padding: 16px;
-    margin-bottom: 14px;
-  }
-  .set-title {
-    font-size: 15px;
-    font-weight: 800;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .seg-control {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
-    margin-bottom: 12px;
-  }
-  .seg-btn {
-    padding: 10px 6px;
-    border-radius: 12px;
-    border: 1px solid var(--card-border);
-    background: var(--input-bg);
-    color: var(--text-sub);
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-  }
-  .seg-btn.active {
-    background: var(--accent);
-    color: var(--accent-text);
-    border-color: transparent;
-  }
-  .set-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 11px 0;
-    border-bottom: 1px solid var(--card-border);
-    gap: 10px;
-  }
-  .set-row:last-child { border-bottom: none; padding-bottom: 0; }
-  .set-row-label {
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .set-row-sub {
-    font-size: 12px;
-    color: var(--text-sub);
-    margin-top: 2px;
-  }
-  .btn-block {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--card-border);
-    background: var(--input-bg);
-    color: var(--text-main);
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-  }
-  .btn-block.primary {
-    background: var(--accent);
-    color: var(--accent-text);
-    border: none;
-  }
-  .btn-block.danger {
-    color: var(--danger);
-    border-color: rgba(248, 113, 113, 0.35);
   }
 
   /* Simple Stats Chart */
@@ -944,7 +1405,7 @@
     grid-template-columns: repeat(6, 1fr);
     gap: 8px;
     align-items: end;
-    height: 118px;
+    height: 122px;
     padding-top: 14px;
     margin-bottom: 10px;
   }
@@ -963,10 +1424,11 @@
   .chart-bar {
     width: 100%;
     max-width: 28px;
-    border-radius: 7px 7px 3px 3px;
-    background: linear-gradient(180deg, #34e89e, #0ea5e9);
+    border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(180deg, #5eead4 0%, #38bdf8 100%);
     min-height: 4px;
     transition: height 0.35s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 10px rgba(56, 189, 248, 0.22);
   }
   .chart-lbl {
     font-size: 11px;
@@ -979,101 +1441,139 @@
     margin-top: 8px;
   }
   .cat-box {
-    padding: 10px;
-    border-radius: 12px;
+    padding: 10px 8px;
+    border-radius: 14px;
     background: var(--input-bg);
+    border: 1px solid var(--card-border);
     text-align: center;
   }
   .cat-box-lbl { font-size: 11.5px; color: var(--text-sub); }
-  .cat-box-val { font-size: 13.5px; font-weight: 800; margin-top: 3px; }
+  .cat-box-val { font-size: 13px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
 
   /* FAB */
   .fab {
     position: fixed;
-    right: max(18px, calc(50% - 222px));
-    bottom: calc(82px + env(safe-area-inset-bottom));
-    width: 54px;
-    height: 54px;
+    right: max(20px, calc(50% - 228px));
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
-    border: none;
-    background: linear-gradient(135deg, #34e89e, #10b981);
-    color: #052214;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: linear-gradient(160deg, #7ff0dc 0%, #2dd4bf 45%, #38bdf8 100%);
+    color: #04231f;
     font-size: 28px;
     font-weight: 700;
-    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.45);
+    box-shadow: 0 12px 26px rgba(45, 212, 191, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7);
     cursor: pointer;
     z-index: 40;
     display: flex;
     align-items: center;
     justify-content: center;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: transform 0.15s ease;
   }
   .fab:active { transform: scale(0.94); }
 
-  /* Bottom Navigation */
+  /* Floating Liquid Glass Bottom Navigation Capsule */
   .bottom-nav {
     position: fixed;
     left: 50%;
     transform: translateX(-50%);
-    bottom: 0;
-    width: 100%;
-    max-width: 480px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    max-width: 456px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    background: var(--nav-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-top: 1px solid var(--card-border);
-    padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+    gap: 4px;
+    padding: 6px;
+    border-radius: 28px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.08) 100%),
+      var(--nav-bg);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid var(--card-border);
+    box-shadow: 0 16px 36px rgba(2, 10, 20, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     z-index: 50;
+  }
+  body.theme-light .bottom-nav {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.35) 60%, rgba(255, 255, 255, 0.6) 100%),
+      var(--nav-bg);
+    box-shadow: 0 16px 36px rgba(30, 80, 120, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   }
   .nav-item {
     background: none;
     border: none;
-    color: var(--text-muted);
+    color: var(--text-sub);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    font-size: 11px;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10.5px;
     font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
-    padding: 4px 0;
+    padding: 7px 0 8px;
+    border-radius: 22px;
+    transition: color 0.2s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
   }
-  .nav-item .ico { font-size: 20px; line-height: 1.1; }
-  .nav-item.active { color: var(--accent); }
+  .nav-item .ico { font-size: 19px; line-height: 1.1; }
+  .nav-item:active { transform: scale(0.95); }
+  .nav-item.active {
+    color: #04231f;
+    font-weight: 800;
+    background: linear-gradient(180deg, rgba(127, 240, 220, 0.95) 0%, rgba(45, 212, 191, 0.92) 50%, rgba(56, 189, 248, 0.90) 100%);
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  body.theme-light .nav-item.active { color: #ffffff; }
 
   /* Tab Pages */
   .tab-page { display: none; }
   .tab-page.active { display: block; }
 
-  /* Modal */
+  /* Modal — iOS blurred glass sheet */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.62);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(4, 12, 22, 0.46);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
     z-index: 100;
     display: none;
     align-items: flex-end;
     justify-content: center;
   }
+  body.theme-light .modal-backdrop { background: rgba(30, 60, 90, 0.28); }
   .modal-backdrop.open { display: flex; }
   .modal-sheet {
     width: 100%;
     max-width: 480px;
     max-height: 90vh;
     overflow-y: auto;
-    background: var(--card-bg-strong);
-    border-top-left-radius: 24px;
-    border-top-right-radius: 24px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 30%, rgba(255, 255, 255, 0.06) 100%),
+      var(--card-bg-strong);
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    border-top-left-radius: 30px;
+    border-top-right-radius: 30px;
     border: 1px solid var(--card-border);
-    padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
-    box-shadow: 0 -10px 40px rgba(0,0,0,0.4);
-    animation: sheetUp 0.22s ease;
+    border-bottom: none;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 56px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    animation: sheetUp 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  body.theme-light .modal-sheet {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.55) 34%, rgba(255, 255, 255, 0.75) 100%),
+      var(--card-bg-strong);
+    box-shadow: 0 -18px 56px rgba(30, 80, 120, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   }
   @keyframes sheetUp {
-    from { transform: translateY(30px); opacity: 0.7; }
+    from { transform: translateY(34px); opacity: 0.7; }
     to { transform: translateY(0); opacity: 1; }
   }
   .modal-head {
@@ -1081,17 +1581,20 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 14px;
+    gap: 10px;
   }
-  .modal-title { font-size: 17px; font-weight: 800; }
+  .modal-title { font-size: 17.5px; font-weight: 800; letter-spacing: -0.3px; }
   .modal-close {
     background: var(--input-bg);
-    border: none;
+    border: 1px solid var(--card-border);
     color: var(--text-main);
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     font-size: 17px;
+    line-height: 1;
     cursor: pointer;
+    flex-shrink: 0;
   }
 
   .field { margin-bottom: 12px; }
@@ -1100,20 +1603,32 @@
     font-size: 12.5px;
     color: var(--text-sub);
     font-weight: 600;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
   }
   .field input, .field select, .field textarea {
     width: 100%;
-    padding: 11px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--card-border);
+    padding: 12px 13px;
+    border-radius: 14px;
+    border: 1px solid var(--input-border);
     background: var(--input-bg);
     color: var(--text-main);
     font-size: 14.5px;
+    font-family: inherit;
     outline: none;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: rgba(94, 234, 212, 0.78);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16), inset 0 1px 2px rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.14);
+  }
+  body.theme-light .field input:focus, body.theme-light .field select:focus, body.theme-light .field textarea:focus {
+    background: rgba(255, 255, 255, 0.92);
+  }
+  .field input::placeholder, .field textarea::placeholder { color: var(--text-muted); }
   .field select option {
-    background: #161f2e;
+    background: #12263a;
     color: #fff;
   }
   body.theme-light .field select option {
@@ -1139,22 +1654,23 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 11px 12px;
-    border-radius: 14px;
+    padding: 12px 13px;
+    border-radius: 16px;
     border: 1px solid var(--card-border);
     background: var(--input-bg);
     margin-bottom: 9px;
     cursor: pointer;
   }
   .car-opt-item.active {
-    border-color: var(--accent);
-    background: rgba(52, 232, 158, 0.12);
+    border-color: rgba(94, 234, 212, 0.6);
+    background: linear-gradient(180deg, rgba(94, 234, 212, 0.22), rgba(56, 189, 248, 0.10));
+    box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.35);
   }
 
   .code-box {
-    background: rgba(0,0,0,0.35);
+    background: rgba(0, 0, 0, 0.30);
     border: 1px solid var(--card-border);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 10px;
     font-family: monospace;
     font-size: 11.5px;
@@ -1163,8 +1679,8 @@
     margin: 8px 0;
   }
   body.theme-light .code-box {
-    background: #0f172a;
-    color: #34e89e;
+    background: #0f2033;
+    color: #5eead4;
   }
 
   .empty-state {
@@ -1172,6 +1688,7 @@
     padding: 36px 16px;
     color: var(--text-sub);
     font-size: 13.5px;
+    line-height: 1.6;
   }
 
   .toast {
@@ -1179,19 +1696,24 @@
     top: calc(16px + env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%) translateY(-20px);
-    background: rgba(16, 24, 38, 0.94);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)), rgba(12, 26, 40, 0.90);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
     color: #fff;
-    padding: 10px 18px;
-    border-radius: 999px;
-    font-size: 13px;
+    padding: 11px 18px;
+    border-radius: 20px;
+    font-size: 12.8px;
     font-weight: 600;
-    border: 1px solid rgba(52, 232, 158, 0.45);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    line-height: 1.45;
+    border: 1px solid rgba(94, 234, 212, 0.42);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
     opacity: 0;
     pointer-events: none;
     transition: all 0.25s ease;
     z-index: 200;
-    white-space: nowrap;
+    max-width: calc(100vw - 28px);
+    text-align: center;
+    word-break: keep-all;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
@@ -1255,7 +1777,10 @@
             <span>누적 주행거리</span>
             <button class="edit-mini" onclick="openOdoModal()">✎ 수정</button>
           </div>
-          <div id="homeOdo" class="summary-big">0 km</div>
+          <div class="odo-line">
+            <div id="homeOdo" class="summary-big">0 km</div>
+            <span id="homeOdoKiaBadge" class="odo-auto-badge" style="display:none;"><span class="dot"></span>기아 자동 <span id="homeOdoKiaTime" class="time"></span></span>
+          </div>
           <div class="summary-sub">누적 연비: <strong id="homeAvgEff" class="eff">-- km/L</strong></div>
         </div>
         <div class="summary-col">
@@ -1331,6 +1856,15 @@
   <!-- TAB 4: SETTINGS & STATS -->
   <section id="tab-settings" class="tab-page">
     <div class="settings-grid">
+    <!-- Guide entry (2.6 one-line card) -->
+    <button type="button" class="glass guide-entry" onclick="openGuideModal()">
+      <span class="ge-ico">📖</span>
+      <span style="min-width:0;">
+        <span class="ge-title">사용 가이드 · 연동 방법</span>
+        <span class="ge-sub">화면 안내 · 오피넷 · 기아 커넥트 연동</span>
+      </span>
+      <span class="ge-chev">›</span>
+    </button>
     <!-- Monthly Stats -->
     <div class="glass set-card">
       <div class="set-title">
@@ -1411,12 +1945,16 @@
       <div id="macroUrlBox" style="display:none;"></div>
     </div>
 
-    <!-- Kia Connect Integration -->
-    <div class="glass set-card">
-      <div class="set-title">
-        <span>🔗 기아 커넥트 연동 (주행거리 자동)</span>
-        <span id="kiaStatusBadge" class="perm-badge off">미연결</span>
+    <!-- Kia Connect Integration (2.6 accordion: one-line summary, tap to expand) -->
+    <div id="kiaCard" class="glass set-card acc">
+      <div class="acc-head" onclick="toggleSetAcc('kiaCard')" role="button" aria-expanded="false">
+        <div class="acc-title-wrap">
+          <div class="acc-title"><span>🔗 기아 커넥트</span><span id="kiaStatusBadge" class="perm-badge off">미연결</span></div>
+          <div id="kiaAccSummary" class="acc-summary">연결 안 됨</div>
+        </div>
+        <span class="acc-chevron">▼</span>
       </div>
+      <div class="acc-body"><div class="acc-inner"><div class="acc-inner-pad">
       <div class="set-row-sub" style="margin-bottom:10px; line-height:1.45;">
         기아 Developers에서 발급받은 Client ID/Secret을 입력하고 기아 계정으로 로그인하면 주행거리를 자동으로 가져옵니다.<br/>
         키와 토큰은 이 휴대폰에만 저장되며 외부로 전송되지 않습니다.
@@ -1440,15 +1978,21 @@
         <button class="btn-block" style="margin-top:0;" onclick="kiaSyncOdometer(true)">🔄 주행거리 지금 가져오기</button>
         <button class="btn-block danger" style="margin-top:0;" onclick="kiaDisconnect()">연결 해제</button>
       </div>
-      <div id="kiaDebugLog" class="set-row-sub" style="display:none; margin-top:10px; padding:8px 10px; border-radius:8px; background:rgba(127,127,127,0.10); font-size:11px; line-height:1.45; word-break:break-all; white-space:pre-wrap; opacity:0.8;"></div>
+      <button id="kiaLogToggle" type="button" class="kia-log-toggle" style="display:none;" onclick="toggleKiaDebugLog()">연결 로그 보기 ▾</button>
+      <div id="kiaDebugLog" class="kia-debug-log" style="display:none;"></div>
+      </div></div></div>
     </div>
 
-    <!-- Opinet Fuel Price -->
-    <div class="glass set-card">
-      <div class="set-title">
-        <span>⛽ 오피넷 유가 자동 설정</span>
-        <span id="opinetStatusBadge" class="perm-badge off">키 미입력</span>
+    <!-- Opinet Fuel Price (2.6 accordion: one-line summary, tap to expand) -->
+    <div id="opinetCard" class="glass set-card acc">
+      <div class="acc-head" onclick="toggleSetAcc('opinetCard')" role="button" aria-expanded="false">
+        <div class="acc-title-wrap">
+          <div class="acc-title"><span>⛽ 오피넷 유가</span><span id="opinetStatusBadge" class="perm-badge off">키 미입력</span></div>
+          <div id="opinetAccSummary" class="acc-summary">키 입력 필요</div>
+        </div>
+        <span class="acc-chevron">▼</span>
       </div>
+      <div class="acc-body"><div class="acc-inner"><div class="acc-inner-pad">
       <div class="set-row-sub" style="margin-bottom:10px; line-height:1.45;">
         오피넷 오픈API 인증키를 입력하면 주유 기록을 작성할 때 현재 위치 근처 주유소의 실시간 유가를 자동으로 채워줍니다. (하루 300회 호출 제한, 같은 위치·같은 날 조회는 캐시 사용)
       </div>
@@ -1458,6 +2002,7 @@
       </div>
       <div id="opinetConnInfo" class="set-row-sub" style="margin-bottom:10px; line-height:1.5;"></div>
       <button class="btn-block" style="margin-top:0;" onclick="opinetTestNow()">📍 현재 위치로 주유소 조회 테스트</button>
+      </div></div></div>
     </div>
 
     <!-- App Guide & Reset -->
@@ -1715,42 +2260,105 @@
 </div>
 
 
-<!-- MODAL: First-Run & Help Guide -->
+<!-- MODAL: First-Run & Help Guide (2.6 Liquid Glass sheet) -->
 <div id="modalGuide" class="modal-backdrop" onclick="if(event.target===this) closeGuideModal(false)">
-  <div class="modal-sheet">
+  <div class="modal-sheet guide-sheet">
     <div class="modal-head">
-      <div class="modal-title">📖 내차계부 사용 방법 & 초기 설정</div>
+      <div class="modal-title">📖 내차계부 사용 가이드</div>
       <button class="modal-close" onclick="closeGuideModal(false)">×</button>
     </div>
-    <div class="guide-list">
-      <div class="guide-step">
-        <div class="guide-step-title">1. 차량 등록 & 마이클 데이터 불러오기</div>
-        <div class="guide-step-desc">
-          상단 <b>+ 차량 추가</b>로 내 차를 등록한 뒤, <b>더보기 / 설정 → 마이클 데이터 가져오기</b>에서 기존 <code>.xls / .xlsx / .csv</code> 파일을 올리면 주유·정비·기타 내역이 한 번에 반영됩니다.
-        </div>
-      </div>
-      <div class="guide-step">
-        <div class="guide-step-title">2. 소모품 · 정기관리 자동 동기화</div>
-        <div class="guide-step-desc">
-          <b>소모품</b> 탭 우측 상단의 <b>🔄 기록 동기화</b>를 누르면 불러온 정비·보험·검사 이력을 기준으로 모든 소모품 게이지가 자동 생성 및 최신화됩니다.
-        </div>
-      </div>
-      <div class="guide-step">
-        <div class="guide-step-title">3. 결제 알림 자동 감지 (앱 단독)</div>
-        <div class="guide-step-desc">
-          <b>더보기 / 설정 → 안드로이드 알림 접근 권한 설정 열기</b>에서 내차계부를 허용하고, 폰 설정에서 <b>배터리 → 제한 없음</b>으로 두면 카드 앱 푸시 결제 알림이 홈 상단에 자동 수집됩니다.
-        </div>
-      </div>
-      <div class="guide-step">
-        <div class="guide-step-title">4. 폴더블 2단 화면 & 데이터 백업</div>
-        <div class="guide-step-desc">
-          폴더블 폰을 펼치면 홈·기록·소모품·설정 화면이 모두 2단으로 최적화됩니다. 기기 변경 전에는 <b>더보기 / 설정 → 💾 JSON 백업</b>으로 안전하게 저장해 두세요.
-        </div>
-      </div>
+    <div class="guide-hero">
+      <div class="guide-hero-title">2.6 — iOS 리퀴드 글라스 에디션</div>
+      <div class="guide-hero-sub">주유·정비 기록부터 소모품 알림, 오피넷 유가·기아 커넥트 주행거리 자동 연동까지 한 번에 정리했습니다. 궁금한 항목을 눌러 펼쳐 확인하세요.</div>
     </div>
-    <div class="field-grid">
-      <button class="btn-block" style="margin-top:0;" onclick="closeGuideModal(false)">닫기</button>
-      <button class="btn-block primary" style="margin-top:0;" onclick="closeGuideModal(true)">다시 보지 않기</button>
+    <div class="guide-list">
+
+      <div class="guide-sec open">
+        <div class="guide-sec-head" onclick="toggleGuideSec(this)">
+          <span class="g-ico">🏠</span><span>1. 화면 · 기능 안내</span><span class="chev">▾</span>
+        </div>
+        <div class="guide-sec-body"><div class="guide-sec-inner"><div class="guide-sec-content">
+          <ul class="guide-steps">
+            <li><b>홈</b> — 상단에서 차량을 고르고, 현재 주행거리·누적 연비·이번 달 주행거리와 지출·정비 예정 소모품을 한눈에 봅니다. 기아 커넥트가 연동되면 주행거리 옆에 <b>기아 자동</b> 배지와 마지막 동기화 시각이 표시됩니다.</li>
+            <li><b>기록</b> — 주유·소모품·일반수리·세차·보험/세금 내역을 조회하고 추가·수정·삭제합니다. 오른쪽 아래 <b>+</b> 버튼으로 언제든 새 기록을 추가할 수 있어요.</li>
+            <li><b>소모품</b> — 엔진오일·에어컨 필터·타이어·브레이크 등 교체 주기를 거리/기간으로 자동 계산해 게이지와 알림으로 보여줍니다. <b>🔄 기록 동기화</b>를 누르면 정비 이력에서 최근 교체 시기를 자동으로 반영합니다.</li>
+            <li><b>더보기 / 설정</b> — 차량 관리(다중 차량·사진), 6개월 유지비 추이, 알림 자동 인식, 오피넷·기아 커넥트 연동, JSON 백업/복원·CSV 내보내기를 모았습니다.</li>
+          </ul>
+        </div></div></div>
+      </div>
+
+      <div class="guide-sec">
+        <div class="guide-sec-head" onclick="toggleGuideSec(this)">
+          <span class="g-ico">🔔</span><span>2. 알림 자동 인식 (카드 결제 → 주유 기록)</span><span class="chev">▾</span>
+        </div>
+        <div class="guide-sec-body"><div class="guide-sec-inner"><div class="guide-sec-content">
+          <ul class="guide-steps">
+            <li><b>알림 접근 권한 켜기</b>: <b>더보기 / 설정 → 🔔 결제 알림 자동 감지 → ⚙ 안드로이드 알림 접근 권한 설정 열기</b> → 목록에서 <b>내차계부</b>를 켜 주세요. 폰 설정에서 배터리를 <b>제한 없음</b>으로 두면 백그라운드 수집이 안정적입니다.</li>
+            <li>주유 후 카드 결제 알림을 앱이 조용히 모아 두고, 앱을 열면 홈 상단 <b>최근 결제 알림</b>에 표시됩니다. <b>⛽ 주유</b> 버튼을 누르면 기록 입력창이 열립니다.</li>
+            <li><b>브랜드만 오는 알림도 자동 매칭</b>: 삼성카드 등에서 지점명 없이 <span class="guide-code">지에스칼텍스(주)</span>처럼 브랜드만 알려와도, 현재 위치를 기준으로 가장 가까운 <b>해당 브랜드 주유소</b>와 그곳의 실시간 유가를 오피넷에서 찾아 주유소명·단가를 자동으로 채워 줍니다.</li>
+            <li>결제 직후 바로 앱을 열어 기록하는 것이 가장 정확합니다(이동 전 위치 기준).</li>
+          </ul>
+        </div></div></div>
+      </div>
+
+      <div class="guide-sec">
+        <div class="guide-sec-head" onclick="toggleGuideSec(this)">
+          <span class="g-ico">⛽</span><span>3. 오피넷 유가 자동 설정 연동 방법</span><span class="chev">▾</span>
+        </div>
+        <div class="guide-sec-body"><div class="guide-sec-inner"><div class="guide-sec-content">
+          <ol class="guide-steps">
+            <li><a class="guide-link" href="https://www.opinet.co.kr" target="_blank" rel="noopener">opinet.co.kr</a><button type="button" class="guide-copy" onclick="copyGuideText('https://www.opinet.co.kr','오피넷 주소')">복사</button> 접속 → <b>고객지원</b> → <b>오픈API</b>에서 무료 인증키를 발급받습니다(이메일 인증).</li>
+            <li>앱 <b>더보기 / 설정 → ⛽ 오피넷 유가</b> 카드를 눌러 펼친 뒤, <b>인증키</b>를 입력하고 앱의 <b>위치 권한</b>을 허용하세요.</li>
+            <li>기록 작성 시 차량의 <b>유종</b>(휘발유/고급휘발유/경유)에 맞는 유가를 자동으로 조회합니다. <b>📍 현재 위치로 주유소 조회 테스트</b>로 근처 주유소와 유가가 잘 나오는지 확인하세요.</li>
+          </ol>
+          <div class="guide-callout">
+            <b>참고</b> · 하루 300회 호출 제한이 있으며 같은 위치·같은 날 조회는 캐시를 사용합니다. 인증키는 이 휴대폰에만 저장되며 외부로 전송되지 않습니다.
+          </div>
+        </div></div></div>
+      </div>
+
+      <div class="guide-sec">
+        <div class="guide-sec-head" onclick="toggleGuideSec(this)">
+          <span class="g-ico">🔗</span><span>4. 기아 커넥트 주행거리 자동 연동 방법</span><span class="chev">▾</span>
+        </div>
+        <div class="guide-sec-body"><div class="guide-sec-inner"><div class="guide-sec-content">
+          <ol class="guide-steps">
+            <li><a class="guide-link" href="https://developers.kia.com" target="_blank" rel="noopener">developers.kia.com</a><button type="button" class="guide-copy" onclick="copyGuideText('https://developers.kia.com','기아 Developers 주소')">복사</button> 에 <b>Kia Connect 계정</b>으로 로그인 → <b>서비스 콘솔</b>로 이동합니다.</li>
+            <li><b>신규 개발 프로젝트 생성</b> — 상용화 신청은 필요 없고, <b>본인 명의 차량 1대까지 무료</b>로 사용할 수 있습니다.</li>
+            <li><b>내 차량 등록</b> → 본인 차량을 <b>활성화(ON)</b>하고 약관에 동의합니다.</li>
+            <li><b>설정</b> → <b>계정 API - Redirect URL</b>과 <b>데이터 API - Redirect URL</b> 둘 다 <span class="guide-code">https://localhost/callback</span><button type="button" class="guide-copy" onclick="copyGuideText('https://localhost/callback','Redirect URL')">복사</button> 를 입력하고 저장합니다.</li>
+            <li><b>프로젝트 개요</b>에서 <b>Client ID</b>와 <b>Client Secret</b>을 복사합니다.</li>
+            <li>앱 <b>더보기 / 설정 → 🔗 기아 커넥트</b> 카드를 펼쳐 두 값을 입력 → <b>🔑 기아 계정으로 로그인</b> → 차량 접근 권한 동의 → <b>자동 동기화 완료!</b></li>
+          </ol>
+          <div class="guide-callout">
+            <b>자주 묻는 질문</b>
+            <ul>
+              <li>계정 API는 <span class="guide-code">prd</span>, 동의·데이터 API는 <span class="guide-code">dev</span> 서버를 앱이 알아서 사용해 처리합니다.</li>
+              <li>90일 미사용 또는 비밀번호 변경 시 다시 로그인해 주세요.</li>
+              <li><b>JSON 백업에는 보안상 키·토큰이 제외</b>되므로, 복원 후 Client ID/Secret과 오피넷 키만 다시 입력하면 됩니다.</li>
+              <li>연결이 잘 안 되면 카드 하단의 <b>연결 로그 보기</b>를 눌러 상세 내용을 확인하세요.</li>
+            </ul>
+          </div>
+        </div></div></div>
+      </div>
+
+      <div class="guide-sec">
+        <div class="guide-sec-head" onclick="toggleGuideSec(this)">
+          <span class="g-ico">💾</span><span>5. 차량 추가 · 백업 · 복원</span><span class="chev">▾</span>
+        </div>
+        <div class="guide-sec-body"><div class="guide-sec-inner"><div class="guide-sec-content">
+          <ul class="guide-steps">
+            <li>상단 <b>+ 차량 추가</b>로 여러 대의 차량을 등록하고 차량 선택 바에서 바꿔 가며 기록할 수 있습니다.</li>
+            <li>기기 변경 전에는 <b>더보기 / 설정 → 💾 JSON 백업 저장</b>으로 안전하게 보관하세요. 새 기기에서 <b>♻️ JSON 파일 복원</b> 또는 <b>📋 텍스트 복원</b>으로 되살립니다.</li>
+            <li>기존 기록은 <b>📥 마이클 데이터 가져오기(CSV/XLSX)</b>로 한 번에 옮길 수 있고, 폴더블 폰을 펼치면 모든 화면이 2단으로 넓게 표시됩니다.</li>
+          </ul>
+        </div></div></div>
+      </div>
+
+    </div>
+    <div class="field-grid" style="margin-top:2px;">
+      <button class="btn-block" style="margin-top:0;" onclick="closeGuideModal(true)">다시 보지 않기</button>
+      <button class="btn-block primary" style="margin-top:0;" onclick="closeGuideModal(false)">시작하기</button>
     </div>
   </div>
 </div>
@@ -2007,19 +2615,19 @@ function applyTheme() {
   if (activeTheme === 'photo' && !car.photo) {
     body.classList.add('theme-dark');
     bgLayer.style.backgroundImage = '';
-    metaTheme.content = '#0b111c';
+    metaTheme.content = '#071521';
   } else if (activeTheme === 'photo' && car.photo) {
     body.classList.add('theme-photo');
     bgLayer.style.backgroundImage = `url("${car.photo}")`;
-    metaTheme.content = '#0b111c';
+    metaTheme.content = '#071521';
   } else if (activeTheme === 'light') {
     body.classList.add('theme-light');
     bgLayer.style.backgroundImage = '';
-    metaTheme.content = '#f2f5f9';
+    metaTheme.content = '#e9f3fb';
   } else {
     body.classList.add('theme-dark');
     bgLayer.style.backgroundImage = '';
-    metaTheme.content = '#0b111c';
+    metaTheme.content = '#071521';
   }
 
   const ov = (state.photoOverlay ?? 52) / 100;
@@ -2216,6 +2824,7 @@ function renderHome() {
   const m = calcVehicleMetrics(car);
 
   document.getElementById('homeOdo').textContent = `${fmtNum(car.odo)} km`;
+  updateHomeKiaBadge();
   document.getElementById('homeAvgEff').textContent = m.avgEff ? `${m.avgEff.toFixed(1)} km/L` : '-- km/L';
   document.getElementById('homeMonthDist').textContent = `${fmtNum(m.monthDist)} km`;
   document.getElementById('homeMonthLabel').textContent = `${m.curMonthNum}월`;
@@ -3603,6 +4212,22 @@ function kiaRenderCard() {
   const connected = !!(k.accessToken || k.refreshToken);
   badge.textContent = connected ? '연결됨' : '미연결';
   badge.className = 'perm-badge ' + (connected ? 'on' : 'off');
+
+  // 2.6: accordion one-line summary (collapsed header)
+  const sum = document.getElementById('kiaAccSummary');
+  if (sum) {
+    if (connected && k.carId) {
+      const parts = [`<span class="ok">✅ ${escapeHtml(k.carName || '연결 차량')}</span>`];
+      if (k.lastOdometer) parts.push(`· ${fmtNum(k.lastOdometer)} km`);
+      if (k.lastSyncAt) parts.push(`· ${fmtKiaSyncTime(k.lastSyncAt)} 동기화`);
+      sum.innerHTML = parts.join(' ');
+    } else if (connected) {
+      sum.innerHTML = '<span class="ok">✅ 연결됨</span> · 차량 선택 필요';
+    } else {
+      sum.textContent = '연결 안 됨';
+    }
+  }
+
   if (connected) {
     const lines = [];
     lines.push(`연결 차량: <strong>${escapeHtml(k.carName || '차량 선택 필요')}</strong>`);
@@ -3615,7 +4240,10 @@ function kiaRenderCard() {
     info.textContent = 'Client ID/Secret을 입력하고 기아 계정으로 로그인하면 주행거리를 자동으로 가져옵니다.';
   }
   if (consentBtn) consentBtn.style.display = (connected && (!k.consentDone || k.consentNeeded)) ? 'flex' : 'none';
+
+  // 2.6: debug log is collapsed by default; the user opens it with the '연결 로그 보기' toggle.
   const dbg = document.getElementById('kiaDebugLog');
+  const logBtn = document.getElementById('kiaLogToggle');
   if (dbg) {
     const parts = [];
     if (k.lastAuthNote) parts.push('[로그인] ' + k.lastAuthNote);
@@ -3624,12 +4252,65 @@ function kiaRenderCard() {
     const txt = parts.join('\n').trim();
     if (txt) {
       dbg.textContent = txt.length > 4000 ? txt.slice(txt.length - 4000) : txt;
-      dbg.style.display = 'block';
+      if (logBtn) {
+        logBtn.style.display = 'flex';
+        logBtn.textContent = _kiaLogOpen ? '로그 숨기기 ▴' : '연결 로그 보기 ▾';
+      }
+      dbg.style.display = _kiaLogOpen ? 'block' : 'none';
     } else {
       dbg.textContent = '';
       dbg.style.display = 'none';
+      if (logBtn) logBtn.style.display = 'none';
     }
   }
+  updateHomeKiaBadge();
+}
+
+let _kiaLogOpen = false;
+
+function toggleKiaDebugLog() {
+  _kiaLogOpen = !_kiaLogOpen;
+  kiaRenderCard();
+}
+
+function kiaHasLog() {
+  const k = getKia();
+  return !!(k.lastAuthNote || k.lastConsentLog || k.lastLoginLog);
+}
+
+function fmtKiaSyncTime(ts) {
+  const t = Number(ts) || 0;
+  if (!t) return '';
+  const d = new Date(t);
+  if (isNaN(d.getTime())) return '';
+  const now = new Date();
+  const diff = now.getTime() - t;
+  if (diff >= 0 && diff < 60 * 1000) return '방금 전';
+  if (diff >= 0 && diff < 60 * 60 * 1000) return `${Math.max(1, Math.floor(diff / 60000))}분 전`;
+  const h = d.getHours();
+  const ampm = h < 12 ? '오전' : '오후';
+  const h12 = h % 12 || 12;
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  return sameDay ? `${ampm} ${h12}:${mm}` : `${d.getMonth() + 1}/${d.getDate()} ${ampm} ${h12}:${mm}`;
+}
+
+function updateHomeKiaBadge() {
+  const badgeEl = document.getElementById('homeOdoKiaBadge');
+  if (!badgeEl) return;
+  const k = getKia();
+  const show = !!(k.carId && k.lastSyncAt);
+  badgeEl.style.display = show ? 'inline-flex' : 'none';
+  const timeEl = document.getElementById('homeOdoKiaTime');
+  if (show && timeEl) timeEl.textContent = fmtKiaSyncTime(k.lastSyncAt);
+}
+
+function toggleSetAcc(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const open = el.classList.toggle('open');
+  const head = el.querySelector('.acc-head');
+  if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 /* ---------- Kia HTTP helpers ---------- */
@@ -3779,7 +4460,7 @@ async function kiaLogin() {
       res = await plugin.authorize({ url: authUrl, redirectPrefix: k.redirectUri, title: '기아 커넥트 로그인' });
     } catch (e) {
       if (e && e.data && e.data.log) { k.lastLoginLog = String(e.data.log); saveState(); kiaRenderCard(); }
-      showToast('로그인 창을 열지 못했습니다.');
+      showToast('로그인 창을 열지 못했습니다.' + (kiaHasLog() ? " 자세한 내용은 '연결 로그 보기'를 확인하세요." : ''));
       return;
     }
     if (res && res.log) { k.lastLoginLog = String(res.log); saveState(); }
@@ -3840,19 +4521,19 @@ async function kiaStartConsent() {
   } catch (e) {
     const elog = (e && e.data && e.data.log) ? String(e.data.log) : '';
     if (elog) { k.lastConsentLog = elog; saveState(); kiaRenderCard(); }
-    showToast('동의 화면을 열지 못했습니다.' + (elog ? ' (동의 상세 로그가 카드 하단에 표시돼요)' : ''));
+    showToast('동의 화면을 열지 못했습니다.' + (elog ? " 자세한 내용은 '연결 로그 보기'를 확인하세요." : ''));
     return;
   }
   if (res && res.log) { k.lastConsentLog = String(res.log); saveState(); }
   if (!res || res.cancelled || !res.url) {
-    if (res && res.log) showToast('동의가 취소되었습니다. 동의 상세 로그가 카드 하단에 표시돼요.');
+    if (res && res.log) showToast("동의가 취소되었습니다. 자세한 내용은 '연결 로그 보기'를 확인하세요.");
     else showToast('동의가 취소되었습니다. 동의해야 주행거리를 가져올 수 있습니다.');
     kiaRenderCard();
     return;
   }
   const p = parseKiaRedirectUrl(res.url);
   if (p.errCode || p.errMsg) {
-    showToast('동의 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode) + (res.log ? ' (동의 상세 로그가 카드 하단에 표시돼요)' : ''));
+    showToast('동의 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode) + (res.log ? " 자세한 내용은 '연결 로그 보기'를 확인하세요." : ''));
     kiaRenderCard();
     return;
   }
@@ -4002,7 +4683,7 @@ async function kiaSyncOdometer(showFeedback = false) {
     if (!odo) {
       if (data && String(data.errCode || '') === '5005') { k.consentNeeded = true; k.consentDone = false; saveState(); }
       const msg = kiaErrorFromBody(data) || '주행거리 데이터를 찾을 수 없습니다.';
-      if (showFeedback) showToast(msg);
+      if (showFeedback) showToast(msg + (kiaHasLog() ? " 자세한 내용은 '연결 로그 보기'를 확인하세요." : ''));
       kiaRenderCard();
       return;
     }
@@ -4023,7 +4704,7 @@ async function kiaSyncOdometer(showFeedback = false) {
     }
     kiaRenderCard();
   } catch (e) {
-    if (showFeedback) showToast('주행거리를 가져오지 못했습니다: ' + ((e && e.message) ? e.message : '네트워크 오류'));
+    if (showFeedback) showToast('주행거리를 가져오지 못했습니다: ' + ((e && e.message) ? e.message : '네트워크 오류') + (kiaHasLog() ? " 자세한 내용은 '연결 로그 보기'를 확인하세요." : ''));
     kiaRenderCard();
   } finally {
     kiaSyncOdometer._busy = false;
@@ -4075,6 +4756,17 @@ function opinetRenderCard() {
   const has = !!(o.apiKey && String(o.apiKey).trim());
   badge.textContent = has ? '키 입력됨' : '키 미입력';
   badge.className = 'perm-badge ' + (has ? 'on' : 'off');
+  // 2.6: accordion one-line summary (collapsed header)
+  const sum = document.getElementById('opinetAccSummary');
+  if (sum) {
+    if (has) {
+      let sm = '<span class="ok">✅ 오피넷 연결됨</span>';
+      if (o.lastLookup && o.lastLookup.station) sm += ` · 최근 ${escapeHtml(o.lastLookup.station)} ${fmtNum(o.lastLookup.price)}원/L`;
+      sum.innerHTML = sm;
+    } else {
+      sum.textContent = '키 입력 필요';
+    }
+  }
   if (o.lastLookup && o.lastLookup.station) {
     info.innerHTML = `최근 조회: <strong>${escapeHtml(o.lastLookup.station)}</strong> · ${fmtNum(o.lastLookup.price)}원/L · ${fmtStamp(o.lastLookup.at)}`;
   } else if (has) {
@@ -4454,24 +5146,54 @@ function extractMerchantFromText(text) {
 
 
 const GUIDE_SEEN_KEY = 'my_carbook_v1_guide_seen';
+const GUIDE_SEEN_260_KEY = 'carbook_guide_seen_260';
+const GUIDE_NEVER_KEY = 'carbook_guide_never';
 
 function openGuideModal() {
+  const sheet = document.querySelector('#modalGuide .modal-sheet');
+  if (sheet) sheet.scrollTop = 0;
   openModal('modalGuide');
 }
 
 function closeGuideModal(neverShowAgain) {
-  if (neverShowAgain) {
-    try { localStorage.setItem(GUIDE_SEEN_KEY, '1'); } catch (e) {}
-  }
+  try {
+    localStorage.setItem(GUIDE_SEEN_260_KEY, '1');
+    if (neverShowAgain) localStorage.setItem(GUIDE_NEVER_KEY, '1');
+  } catch (e) {}
   closeModal('modalGuide');
 }
 
 function checkFirstRunGuide() {
   try {
-    if (!localStorage.getItem(GUIDE_SEEN_KEY)) {
+    if (!localStorage.getItem(GUIDE_NEVER_KEY) && !localStorage.getItem(GUIDE_SEEN_260_KEY)) {
       setTimeout(() => openGuideModal(), 350);
     }
   } catch (e) {}
+}
+
+function toggleGuideSec(headEl) {
+  if (!headEl || !headEl.parentElement) return;
+  headEl.parentElement.classList.toggle('open');
+}
+
+function copyGuideText(text, label) {
+  const done = () => showToast((label || '내용') + ' 복사 완료');
+  const fail = () => showToast('복사에 실패했습니다. 길게 눌러 직접 복사해 주세요.');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(text)).then(done).catch(fail);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = String(text);
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand && document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok) done(); else fail();
+  } catch (e) { fail(); }
 }
 
 /* Init */

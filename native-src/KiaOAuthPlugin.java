@@ -236,7 +236,7 @@ public class KiaOAuthPlugin extends Plugin {
         try {
             URL u = new URL(action);
             String origin = originOf(action);
-            if (origin == null) origin = "https://prd.kr-ccapi.kia.com";
+            if (origin == null) origin = "https://dev.kr-ccapi.kia.com";
             conn = (HttpURLConnection) u.openConnection();
             conn.setRequestMethod("POST");
             conn.setInstanceFollowRedirects(false);
@@ -319,7 +319,7 @@ public class KiaOAuthPlugin extends Plugin {
     private void onPostResult(final Activity activity, final String title, final String action, final PostResult r) {
         if (responded) return;
         String origin = originOf(action);
-        if (origin == null) origin = "https://prd.kr-ccapi.kia.com";
+        if (origin == null) origin = "https://dev.kr-ccapi.kia.com";
 
         // Store every Set-Cookie header exactly as received, using the origin as the target URL, then flush.
         try {
@@ -543,7 +543,7 @@ public class KiaOAuthPlugin extends Plugin {
                     } catch (Exception e) {
                         addLog("probe inject failed: " + e.getMessage());
                     }
-                } else if (u != null && u.contains("prd.kr-ccapi.kia.com")) {
+                } else if (u != null && u.contains("dev.kr-ccapi.kia.com")) {
                     try {
                         view.evaluateJavascript(BODY_TEXT_JS, null);
                     } catch (Exception e) {

@@ -4,8 +4,8 @@
   "description": "광고 없는 개인 맞춤형 차량 관리 및 자동 주유 차계부",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b111c",
-  "theme_color": "#0b111c",
+  "background_color": "#071521",
+  "theme_color": "#071521",
   "orientation": "portrait",
   "icons": [
     {

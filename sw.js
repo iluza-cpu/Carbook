@@ -1,11 +1,11 @@
-const CACHE_NAME = 'my-carbook-v1';
+const CACHE_NAME = 'my-carbook-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon.svg'
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {

@@ -6,7 +6,8 @@
 - `index.html`: 차계부 웹앱 본체 (수정 시 자동 APK 빌드 트리거)
 - `.github/workflows/build-apk.yml`: GitHub Actions 안드로이드 APK 자동 빌드 워크플로우
 - `capacitor.config.json` / `package.json`: Capacitor 안드로이드 패키징 설정
-- `icon-512.png` / `icon-192.png` / `icon.svg`: 앱 아이콘 (APK 빌드 시 자동 적용)
+- `icon-source.png` / `res/mipmap-*`: iOS 리퀴드 글라스 앱 아이콘 원본(1024px)과 Android mipmap 전 해상도 리소스(`ic_launcher`, `ic_launcher_round`, adaptive `foreground`/`background`, `mipmap-anydpi-v26` XML). APK 빌드 시 자동 적용됩니다.
+- `icon-512.png` / `icon-192.png` / `apple-touch-icon.png`: 위 아이콘에서 생성한 웹/PWA 아이콘
 - `manifest.json` / `sw.js`: GitHub Pages PWA 배포도 함께 지원
 
 ## 사용 방법
