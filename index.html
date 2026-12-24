@@ -3203,9 +3203,25 @@ async function saveExportFile(fileName, mimeType, content) {
   return { ok: true, savedName: fileName, location: '다운로드 폴더' };
 }
 
+function buildBackupState() {
+  const clone = JSON.parse(JSON.stringify(state));
+  if (clone.kia && typeof clone.kia === 'object') {
+    clone.kia.clientSecret = '';
+    clone.kia.accessToken = '';
+    clone.kia.refreshToken = '';
+    clone.kia.expiresAt = 0;
+    clone.kia.oauthState = '';
+    clone.kia.consentState = '';
+  }
+  if (clone.opinet && typeof clone.opinet === 'object') {
+    clone.opinet.apiKey = '';
+  }
+  return clone;
+}
+
 async function exportJsonBackup() {
   const fileName = `my-carbook-backup-${timestampSuffix()}.json`;
-  const content = JSON.stringify(state, null, 2);
+  const content = JSON.stringify(buildBackupState(), null, 2);
   _lastBackupPayload = { fileName, mimeType: 'application/json', content };
 
   const res = await saveExportFile(fileName, 'application/json', content);
@@ -3213,7 +3229,7 @@ async function exportJsonBackup() {
 
   document.getElementById('backupDoneFileName').textContent = res.savedName;
   document.getElementById('backupDoneDesc').textContent =
-    `${res.location} 폴더에 저장되었습니다. (차량 ${state.cars.length}대 · 기록 ${totalRecs}건)`;
+    `${res.location} 폴더에 저장되었습니다. (차량 ${state.cars.length}대 · 기록 ${totalRecs}건 · 기아/오피넷 키·토큰은 보안상 백업에서 제외)`;
   openModal('modalBackupDone');
 }
 
