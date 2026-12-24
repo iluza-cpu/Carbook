@@ -323,6 +323,20 @@
     color: var(--text-sub);
     margin-top: 2px;
   }
+  .pay-inbox-raw {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    opacity: .8;
+    margin-top: 3px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.35;
+  }
+  .fuel-hint {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: -4px 0 10px;
+  }
   .pay-inbox-btns {
     display: flex;
     align-items: center;
@@ -1397,6 +1411,54 @@
       <div id="macroUrlBox" style="display:none;"></div>
     </div>
 
+    <!-- Kia Connect Integration -->
+    <div class="glass set-card">
+      <div class="set-title">
+        <span>🔗 기아 커넥트 연동 (주행거리 자동)</span>
+        <span id="kiaStatusBadge" class="perm-badge off">미연결</span>
+      </div>
+      <div class="set-row-sub" style="margin-bottom:10px; line-height:1.45;">
+        기아 Developers에서 발급받은 Client ID/Secret을 입력하고 기아 계정으로 로그인하면 주행거리를 자동으로 가져옵니다.<br/>
+        키와 토큰은 이 휴대폰에만 저장되며 외부로 전송되지 않습니다.
+      </div>
+      <div class="field">
+        <label>Client ID</label>
+        <input type="text" id="kiaClientId" autocomplete="off" spellcheck="false" oninput="saveKiaCredentials()" placeholder="기아 Developers Client ID" />
+      </div>
+      <div class="field">
+        <label>Client Secret</label>
+        <input type="password" id="kiaClientSecret" autocomplete="off" spellcheck="false" oninput="saveKiaCredentials()" placeholder="Client Secret" />
+      </div>
+      <div class="field">
+        <label>Redirect URI (기아 Developers 콘솔에 등록한 값)</label>
+        <input type="text" id="kiaRedirectUri" autocomplete="off" spellcheck="false" oninput="saveKiaCredentials()" placeholder="https://localhost/callback" />
+      </div>
+      <div id="kiaConnInfo" class="set-row-sub" style="margin-bottom:10px; line-height:1.5;"></div>
+      <button id="kiaLoginBtn" class="btn-block primary" style="margin-top:0;" onclick="kiaLogin()">🔑 기아 계정으로 로그인</button>
+      <button id="kiaConsentBtn" class="btn-block" style="display:none;" onclick="kiaStartConsent()">📝 기아 커넥트 데이터 이용 동의</button>
+      <div class="field-grid" style="margin-top:8px;">
+        <button class="btn-block" style="margin-top:0;" onclick="kiaSyncOdometer(true)">🔄 주행거리 지금 가져오기</button>
+        <button class="btn-block danger" style="margin-top:0;" onclick="kiaDisconnect()">연결 해제</button>
+      </div>
+    </div>
+
+    <!-- Opinet Fuel Price -->
+    <div class="glass set-card">
+      <div class="set-title">
+        <span>⛽ 오피넷 유가 자동 설정</span>
+        <span id="opinetStatusBadge" class="perm-badge off">키 미입력</span>
+      </div>
+      <div class="set-row-sub" style="margin-bottom:10px; line-height:1.45;">
+        오피넷 오픈API 인증키를 입력하면 주유 기록을 작성할 때 현재 위치 근처 주유소의 실시간 유가를 자동으로 채워줍니다. (하루 300회 호출 제한, 같은 위치·같은 날 조회는 캐시 사용)
+      </div>
+      <div class="field">
+        <label>오피넷 API 인증키 (certkey)</label>
+        <input type="password" id="opinetApiKey" autocomplete="off" spellcheck="false" oninput="saveOpinetKey()" placeholder="오피넷에서 발급받은 인증키" />
+      </div>
+      <div id="opinetConnInfo" class="set-row-sub" style="margin-bottom:10px; line-height:1.5;"></div>
+      <button class="btn-block" style="margin-top:0;" onclick="opinetTestNow()">📍 현재 위치로 주유소 조회 테스트</button>
+    </div>
+
     <!-- App Guide & Reset -->
     <div class="glass set-card">
       <div class="set-title">📖 앱 사용 방법 & 관리</div>
@@ -1554,6 +1616,8 @@
         <input type="checkbox" id="recFullTank" checked />
         <span>가득 주유 (구간 연비 자동 계산)</span>
       </label>
+      <div id="recFuelPriceHint" class="fuel-hint" style="display:none;"></div>
+      <button type="button" class="btn-block" style="margin-top:0; padding:8px 12px; font-size:12.5px;" onclick="opinetAutoFillForRecord(true)">🔄 오피넷 유가 찾기 (현재 위치 기준)</button>
     </div>
     <div class="field">
       <label>메모 (선택)</label>
@@ -1722,6 +1786,18 @@
       <textarea id="pasteRestoreInput" rows="5" placeholder='{"activeCarId":...}'></textarea>
     </div>
     <button class="btn-block primary" onclick="restoreFromPastedText()">♻️ 데이터 복원하기</button>
+  </div>
+</div>
+
+<!-- MODAL: Kia Car Picker -->
+<div id="modalKiaCars" class="modal-backdrop" onclick="if(event.target===this) closeModal('modalKiaCars')">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title">🚗 연동할 기아 차량 선택</div>
+      <button class="modal-close" onclick="closeModal('modalKiaCars')">×</button>
+    </div>
+    <div class="set-row-sub" style="margin-bottom:8px; line-height:1.45;">기아 커넥트 계정에 여러 차량이 있습니다. 주행거리를 가져올 차량을 선택해 주세요.</div>
+    <div id="kiaCarList"></div>
   </div>
 </div>
 
@@ -2281,6 +2357,9 @@ function renderSettings() {
     <div class="cat-box"><div class="cat-box-lbl">🔧 정비비</div><div class="cat-box-val">${fmtNum(maintSum)}원</div></div>
     <div class="cat-box"><div class="cat-box-lbl">📄 유지/고정</div><div class="cat-box-val">${fmtNum(etcSum)}원</div></div>
   `;
+
+  if (typeof kiaRenderCard === 'function') kiaRenderCard();
+  if (typeof opinetRenderCard === 'function') opinetRenderCard();
 }
 
 function renderAll() {
@@ -2523,9 +2602,15 @@ function openRecordModal(presetCat = null, editId = null, prefill = null) {
     if (prefill?.amount && !prefill?.liters) autoCalcLiters();
   }
   toggleFuelFields();
+  if (typeof setRecFuelHint === 'function') setRecFuelHint('', 'muted');
   openModal('modalRecord');
   if (prefill) {
     setTimeout(() => document.getElementById('recOdo').focus(), 180);
+  }
+  if (!editId && document.getElementById('recCategory').value === 'fuel' && prefill && prefill.station) {
+    setTimeout(() => {
+      if (document.getElementById('modalRecord').classList.contains('open')) opinetAutoFillForRecord(false);
+    }, 320);
   }
 }
 
@@ -2858,16 +2943,20 @@ function parseSmsAndOpen() {
   const text = document.getElementById('smsInput').value.trim();
   if (!text) return showToast('문자 내용을 붙여넣어 주세요.');
 
-  // Extract amount like 70,000원 or 70000원
-  const amtMatch = text.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,7})\s*원?/);
-  const amount = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : 0;
-
-  // Detect known fuel station keywords
-  let station = '주유소';
-  const brands = ['GS칼텍스', 'SK에너지', 'S-OIL', '에쓰오일', '현대오일뱅크', 'HD현대오일뱅크', '알뜰주유소', '주유소'];
-  for (const b of brands) {
-    if (text.toUpperCase().includes(b.toUpperCase())) { station = b; break; }
+  // Extract amount: prefer a number followed by 원 (e.g. 92,000원 일시불)
+  let amount = 0;
+  const wonAmt = text.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,8})\s*원(?=\s*(?:일시불|할부|결제|승인|취소))/) || text.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,8})\s*원/);
+  if (wonAmt) {
+    amount = Number(wonAmt[1].replace(/,/g, ''));
+  } else {
+    const amtMatch = text.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,7})/);
+    amount = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : 0;
   }
+
+  // Extract the merchant/station name the same way the Android notification listener does
+  let station = (typeof extractMerchantFromText === 'function') ? extractMerchantFromText(text) : '';
+  if (!station) station = '주유소';
+  station = station.slice(0, 40);
 
   closeModal('modalSms');
   openRecordModal('fuel', null, { station, amount, memo: '결제문자 자동입력' });
@@ -3330,6 +3419,7 @@ function renderPayInbox() {
       <div class="pay-inbox-info">
         <div class="pay-inbox-merchant">${escapeHtml(p.merchant || '카드 결제')} · <span style="color:var(--accent);">${fmtNum(p.amount)}원</span></div>
         <div class="pay-inbox-meta">${escapeHtml([p.date, p.time].filter(Boolean).join(' '))}</div>
+        ${p.raw ? `<div class="pay-inbox-raw">${escapeHtml(p.raw)}</div>` : ''}
       </div>
       <div class="pay-inbox-btns">
         <button class="pay-mini-btn fuel" onclick="useNativePayment('${p.id}', 'fuel')">⛽ 주유</button>
@@ -3389,12 +3479,923 @@ function addTestNativePayment() {
 
 if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
   window.Capacitor.Plugins.App.addListener('appStateChange', (st) => {
-    if (st && st.isActive) refreshNativePayments(false);
+    if (st && st.isActive) {
+      refreshNativePayments(false);
+      if (typeof kiaAutoSync === 'function') kiaAutoSync();
+    }
   });
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) refreshNativePayments(false);
+  if (!document.hidden) {
+    refreshNativePayments(false);
+    if (typeof kiaAutoSync === 'function') kiaAutoSync();
+  }
 });
+
+
+/* =========================================================
+   Carbook 2.4 — 기아 커넥트 연동 / 오피넷 유가 자동 설정
+   (API 키·토큰은 이 휴대폰의 localStorage(state)에만 저장됩니다)
+   ========================================================= */
+const KIA_BASE = 'https://prd.kr-ccapi.kia.com';
+const KIA_REDIRECT_DEFAULT = 'https://localhost/callback';
+const OPINET_CACHE_KEY = 'my_carbook_v1_opinet_cache';
+
+function getCapacitorHttp() {
+  return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp)
+    ? window.Capacitor.Plugins.CapacitorHttp
+    : null;
+}
+
+function parseJsonLoose(data) {
+  if (data === null || data === undefined) return null;
+  if (typeof data === 'object') return data;
+  const s = String(data).trim();
+  if (!s) return null;
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+
+function getKiaOAuthPlugin() {
+  return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KiaOAuth)
+    ? window.Capacitor.Plugins.KiaOAuth
+    : null;
+}
+
+function getKia() {
+  if (!state.kia || typeof state.kia !== 'object') state.kia = {};
+  const k = state.kia;
+  const defaults = {
+    clientId: '', clientSecret: '', redirectUri: KIA_REDIRECT_DEFAULT,
+    accessToken: '', refreshToken: '', expiresAt: 0, userId: '',
+    carId: '', carName: '', cars: [], lastSyncAt: 0, lastOdometer: 0,
+    consentDone: false, consentNeeded: false, oauthState: '', consentState: ''
+  };
+  Object.keys(defaults).forEach(key => {
+    if (k[key] === undefined || k[key] === null) k[key] = defaults[key];
+  });
+  if (!Array.isArray(k.cars)) k.cars = [];
+  if (!k.redirectUri) k.redirectUri = KIA_REDIRECT_DEFAULT;
+  return k;
+}
+
+function getOpinet() {
+  if (!state.opinet || typeof state.opinet !== 'object') state.opinet = {};
+  const o = state.opinet;
+  if (o.apiKey === undefined || o.apiKey === null) o.apiKey = '';
+  if (o.lastLookup === undefined) o.lastLookup = null;
+  return o;
+}
+
+function fmtStamp(ts) {
+  if (!ts) return '-';
+  const d = new Date(Number(ts));
+  if (isNaN(d.getTime())) return '-';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/* ---------- Kia Settings Card ---------- */
+function saveKiaCredentials() {
+  const k = getKia();
+  k.clientId = (document.getElementById('kiaClientId').value || '').trim();
+  k.clientSecret = (document.getElementById('kiaClientSecret').value || '').trim();
+  k.redirectUri = (document.getElementById('kiaRedirectUri').value || '').trim() || KIA_REDIRECT_DEFAULT;
+  saveState();
+}
+
+function kiaRenderCard() {
+  const k = getKia();
+  const badge = document.getElementById('kiaStatusBadge');
+  const info = document.getElementById('kiaConnInfo');
+  const consentBtn = document.getElementById('kiaConsentBtn');
+  if (!badge || !info) return;
+  const idEl = document.getElementById('kiaClientId');
+  const secEl = document.getElementById('kiaClientSecret');
+  const redirEl = document.getElementById('kiaRedirectUri');
+  if (idEl && document.activeElement !== idEl) idEl.value = k.clientId || '';
+  if (secEl && document.activeElement !== secEl) secEl.value = k.clientSecret || '';
+  if (redirEl && document.activeElement !== redirEl) redirEl.value = k.redirectUri || KIA_REDIRECT_DEFAULT;
+
+  const connected = !!(k.accessToken || k.refreshToken);
+  badge.textContent = connected ? '연결됨' : '미연결';
+  badge.className = 'perm-badge ' + (connected ? 'on' : 'off');
+  if (connected) {
+    const lines = [];
+    lines.push(`연결 차량: <strong>${escapeHtml(k.carName || '차량 선택 필요')}</strong>`);
+    if (k.lastOdometer) lines.push(`최근 주행거리: ${fmtNum(k.lastOdometer)} km`);
+    lines.push(`마지막 동기화: ${fmtStamp(k.lastSyncAt)}`);
+    if (!k.consentDone && !k.consentNeeded) lines.push('아직 데이터 이용 동의가 확인되지 않았습니다. "데이터 이용 동의"를 진행해 주세요.');
+    if (k.consentNeeded) lines.push('기아 커넥트 데이터 이용 동의가 필요합니다. ("데이터 이용 동의" 버튼을 눌러 주세요)');
+    info.innerHTML = lines.join('<br/>');
+  } else {
+    info.textContent = 'Client ID/Secret을 입력하고 기아 계정으로 로그인하면 주행거리를 자동으로 가져옵니다.';
+  }
+  if (consentBtn) consentBtn.style.display = (connected && (!k.consentDone || k.consentNeeded)) ? 'flex' : 'none';
+}
+
+/* ---------- Kia HTTP helpers ---------- */
+function kiaBasicAuth(k) {
+  try { return 'Basic ' + btoa((k.clientId || '') + ':' + (k.clientSecret || '')); }
+  catch (e) { return 'Basic '; }
+}
+
+function kiaErrorFromBody(data) {
+  if (!data) return '';
+  const code = String(data.errCode || (data.error && data.error.code) || data.error || '');
+  const msg = data.errMsg || data.error_description || data.message || '';
+  if (code === '4011' || code === '4012') return '인증 토큰이 만료되었습니다. 다시 로그인해 주세요.';
+  if (code === '5005') return '기아 커넥트 데이터 이용 동의가 필요합니다. "데이터 이용 동의" 버튼을 눌러 주세요.';
+  if (code === '4045') return '차량 주행거리 데이터가 아직 없습니다.';
+  if (code === 'invalid_grant' || code === 'invalid_client' || code === 'unauthorized_client') return '기아 Developers 인증 정보(Client ID/Secret 또는 Redirect URI)를 확인해 주세요.';
+  if (msg) return msg;
+  if (code) return `기아 API 오류 (${code})`;
+  return '';
+}
+
+function isKiaTokenError(data) {
+  const c = String((data && data.errCode) || '');
+  return c === '4011' || c === '4012';
+}
+
+function parseKiaRedirectUrl(urlStr) {
+  const out = {};
+  const s = String(urlStr || '');
+  try {
+    const u = new URL(s);
+    u.searchParams.forEach((v, key) => { out[key] = v; });
+  } catch (e) {
+    const q = s.indexOf('?');
+    if (q >= 0) {
+      try {
+        new URLSearchParams(s.slice(q + 1).split('#')[0]).forEach((v, key) => { out[key] = v; });
+      } catch (e2) {}
+    }
+  }
+  return out;
+}
+
+async function kiaPostForm(url, fields, headers) {
+  const hdrs = Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, headers || {});
+  const cap = getCapacitorHttp();
+  if (cap) {
+    const res = await cap.post({ url, headers: hdrs, data: fields, responseType: 'json', connectTimeout: 15000, readTimeout: 20000 });
+    return { status: res.status, data: parseJsonLoose(res.data) };
+  }
+  const body = new URLSearchParams(fields).toString();
+  const r = await fetch(url, { method: 'POST', headers: hdrs, body });
+  const text = await r.text();
+  return { status: r.status, data: parseJsonLoose(text) };
+}
+
+async function kiaGet(url, token) {
+  const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' };
+  const cap = getCapacitorHttp();
+  if (cap) {
+    const res = await cap.get({ url, headers, responseType: 'json', connectTimeout: 15000, readTimeout: 20000 });
+    return { status: res.status, data: parseJsonLoose(res.data) };
+  }
+  const r = await fetch(url, { headers });
+  const text = await r.text();
+  return { status: r.status, data: parseJsonLoose(text) };
+}
+
+function kiaApplyToken(data) {
+  const k = getKia();
+  if (data.access_token) k.accessToken = data.access_token;
+  if (data.refresh_token) k.refreshToken = data.refresh_token;
+  const exp = Number(data.expires_in) || 3600;
+  k.expiresAt = Date.now() + exp * 1000;
+  saveState();
+}
+
+async function kiaExchangeCode(code) {
+  const k = getKia();
+  const res = await kiaPostForm(`${KIA_BASE}/api/v1/user/oauth2/token`,
+    { grant_type: 'authorization_code', code, redirect_uri: k.redirectUri },
+    { 'Authorization': kiaBasicAuth(k) });
+  const data = res.data || {};
+  if (!data.access_token) {
+    throw new Error(kiaErrorFromBody(data) || '토큰 응답에 access_token이 없습니다.');
+  }
+  kiaApplyToken(data);
+}
+
+async function kiaRefresh() {
+  const k = getKia();
+  if (!k.refreshToken) throw new Error('리프레시 토큰이 없습니다. 다시 로그인해 주세요.');
+  const res = await kiaPostForm(`${KIA_BASE}/api/v1/user/oauth2/token`,
+    { grant_type: 'refresh_token', refresh_token: k.refreshToken, redirect_uri: k.redirectUri },
+    { 'Authorization': kiaBasicAuth(k) });
+  const data = res.data || {};
+  if (!data.access_token) {
+    throw new Error(kiaErrorFromBody(data) || '토큰 갱신에 실패했습니다. 다시 로그인해 주세요.');
+  }
+  kiaApplyToken(data);
+  return k.accessToken;
+}
+
+async function kiaEnsureToken(force = false) {
+  const k = getKia();
+  if (!k.accessToken && !k.refreshToken) throw new Error('기아 계정으로 로그인해 주세요.');
+  const expSoon = !k.expiresAt || Date.now() > (Number(k.expiresAt) - 120000);
+  if (force || expSoon || !k.accessToken) {
+    await kiaRefresh();
+  }
+  return k.accessToken;
+}
+
+async function kiaApiGet(path) {
+  let token = await kiaEnsureToken();
+  let res = await kiaGet(`${KIA_BASE}${path}`, token);
+  let data = res.data || {};
+  if (isKiaTokenError(data)) {
+    token = await kiaEnsureToken(true);
+    res = await kiaGet(`${KIA_BASE}${path}`, token);
+    data = res.data || {};
+  }
+  return data;
+}
+
+/* ---------- Kia flow: login → consent → carlist → odometer ---------- */
+function kiaRandomState() {
+  return 'cb' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+async function kiaLogin() {
+  const k = getKia();
+  saveKiaCredentials();
+  if (!k.clientId || !k.clientSecret) { showToast('Client ID와 Client Secret을 먼저 입력해 주세요.'); return; }
+  const plugin = getKiaOAuthPlugin();
+  if (!plugin) { showToast('설치된 안드로이드 APK 앱에서 사용할 수 있습니다.'); return; }
+  if (kiaLogin._busy) return;
+  kiaLogin._busy = true;
+  try {
+    const oauthState = kiaRandomState();
+    k.oauthState = oauthState;
+    k.consentState = '';
+    saveState();
+    const authUrl = `${KIA_BASE}/api/v1/user/oauth2/authorize?response_type=code&client_id=${encodeURIComponent(k.clientId)}&redirect_uri=${encodeURIComponent(k.redirectUri)}&state=${encodeURIComponent(oauthState)}`;
+    let res;
+    try {
+      res = await plugin.authorize({ url: authUrl, redirectPrefix: k.redirectUri, title: '기아 커넥트 로그인' });
+    } catch (e) {
+      showToast('로그인 창을 열지 못했습니다.');
+      return;
+    }
+    if (!res || res.cancelled || !res.url) { showToast('로그인이 취소되었습니다.'); return; }
+    const p = parseKiaRedirectUrl(res.url);
+    if (p.error || p.error_description) {
+      showToast('로그인 실패: ' + (kiaErrorFromBody({ error: p.error, error_description: p.error_description }) || p.error_description || p.error));
+      return;
+    }
+    if (p.errCode || p.errMsg) { showToast('로그인 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode)); return; }
+    if (!p.code) { showToast('기아 로그인 인가 코드를 받지 못했습니다.'); return; }
+    if (p.state && p.state !== oauthState) { showToast('로그인 상태값이 일치하지 않습니다. 다시 시도해 주세요.'); return; }
+
+    showToast('로그인 완료! 토큰을 발급받는 중...');
+    try {
+      await kiaExchangeCode(p.code);
+    } catch (e) {
+      showToast('토큰 발급 실패: ' + ((e && e.message) ? e.message : '네트워크 오류'));
+      return;
+    }
+    kiaRenderCard();
+    await kiaStartConsent();
+  } finally {
+    kiaLogin._busy = false;
+  }
+}
+
+async function kiaStartConsent() {
+  const k = getKia();
+  if (!k.accessToken && !k.refreshToken) { showToast('먼저 기아 계정으로 로그인해 주세요.'); return; }
+  const plugin = getKiaOAuthPlugin();
+  if (!plugin) { showToast('설치된 안드로이드 APK 앱에서 사용할 수 있습니다.'); return; }
+  try {
+    await kiaEnsureToken();
+  } catch (e) {
+    showToast((e && e.message) ? e.message : '토큰을 갱신하지 못했습니다.');
+    return;
+  }
+  const consentState = kiaRandomState();
+  k.consentState = consentState;
+  saveState();
+  let res;
+  try {
+    res = await plugin.postForm({
+      action: `${KIA_BASE}/api/v1/car-service/terms/agreement`,
+      fields: { token: 'Bearer ' + k.accessToken, state: consentState },
+      redirectPrefix: k.redirectUri,
+      title: '기아 커넥트 데이터 이용 동의'
+    });
+  } catch (e) {
+    showToast('동의 화면을 열지 못했습니다.');
+    return;
+  }
+  if (!res || res.cancelled || !res.url) {
+    showToast('동의가 취소되었습니다. 동의해야 주행거리를 가져올 수 있습니다.');
+    kiaRenderCard();
+    return;
+  }
+  const p = parseKiaRedirectUrl(res.url);
+  if (p.errCode || p.errMsg) {
+    showToast('동의 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode));
+    kiaRenderCard();
+    return;
+  }
+  if (p.userId) k.userId = p.userId;
+  k.consentDone = true;
+  k.consentNeeded = false;
+  k.consentState = '';
+  saveState();
+  showToast('기아 커넥트 데이터 이용 동의 완료!');
+  try {
+    const cars = await kiaLoadCars();
+    if (!cars.length) { showToast('기아 커넥트 계정에 등록된 차량이 없습니다.'); kiaRenderCard(); return; }
+    const picked = autoPickKiaCar(cars);
+    if (picked) {
+      k.carId = picked.carId;
+      k.carName = picked.carNickname || picked.carName || picked.carId;
+      saveState();
+    } else if (cars.length > 1) {
+      openKiaCarPicker(cars);
+      kiaRenderCard();
+      return;
+    }
+    await kiaSyncOdometer(true);
+  } catch (e) {
+    showToast((e && e.message) ? e.message : '차량 정보를 불러오지 못했습니다.');
+    kiaRenderCard();
+  }
+}
+
+async function kiaLoadCars() {
+  const k = getKia();
+  const data = await kiaApiGet('/api/v1/car/profile/carlist');
+  const carsRaw = (data && Array.isArray(data.cars))
+    ? data.cars
+    : ((data && data.data && Array.isArray(data.data.cars)) ? data.data.cars : null);
+  if (!carsRaw) {
+    if (data && String(data.errCode || '') === '5005') { k.consentNeeded = true; k.consentDone = false; saveState(); }
+    throw new Error(kiaErrorFromBody(data) || '차량 목록을 불러오지 못했습니다.');
+  }
+  k.cars = carsRaw.map(c => ({
+    carId: c.carId,
+    carNickname: c.carNickname || '',
+    carName: c.carName || c.carSellname || ''
+  }));
+  k.consentDone = true;
+  k.consentNeeded = false;
+  if (k.carId && !k.cars.some(c => c.carId === k.carId)) { k.carId = ''; k.carName = ''; }
+  if (!k.carId && k.cars.length === 1) {
+    k.carId = k.cars[0].carId;
+    k.carName = k.cars[0].carNickname || k.cars[0].carName || k.cars[0].carId;
+  }
+  saveState();
+  return k.cars;
+}
+
+function autoPickKiaCar(cars) {
+  const k = getKia();
+  if (k.carId) {
+    const found = cars.find(c => c.carId === k.carId);
+    if (found) return found;
+  }
+  if (cars.length === 1) return cars[0];
+  const active = getCurCar();
+  const tokens = String(active.name || '').split(/[\s()\/,_-]+/).map(t => t.toLowerCase()).filter(t => t.length >= 2);
+  for (const t of tokens) {
+    const match = cars.find(c => normStationName((c.carNickname || '') + ' ' + (c.carName || '')).includes(normStationName(t)));
+    if (match) return match;
+  }
+  return null;
+}
+
+function openKiaCarPicker(cars) {
+  const box = document.getElementById('kiaCarList');
+  if (!box) return;
+  box.innerHTML = cars.map((c, i) => `
+    <button class="btn-block" onclick="pickKiaCarByIndex(${i})" style="margin-top:6px; justify-content:flex-start;">
+      🚗 ${escapeHtml(c.carNickname || c.carName || c.carId)}${(c.carNickname && c.carName) ? ` <span style="color:var(--text-sub); font-weight:500; font-size:12px;">(${escapeHtml(c.carName)})</span>` : ''}
+    </button>
+  `).join('');
+  openModal('modalKiaCars');
+}
+
+async function pickKiaCarByIndex(i) {
+  const k = getKia();
+  const c = (k.cars || [])[i];
+  if (!c) return;
+  k.carId = c.carId;
+  k.carName = c.carNickname || c.carName || c.carId;
+  saveState();
+  closeModal('modalKiaCars');
+  kiaRenderCard();
+  await kiaSyncOdometer(true);
+}
+
+function pickLatestOdometer(data) {
+  if (!data) return null;
+  const arr = Array.isArray(data.odometers)
+    ? data.odometers
+    : ((data.data && Array.isArray(data.data.odometers)) ? data.data.odometers : null);
+  if (!arr || !arr.length) return null;
+  let best = null;
+  for (const o of arr) {
+    if (!best) { best = o; continue; }
+    const ts = Number(o.timestamp) || 0;
+    const bts = Number(best.timestamp) || 0;
+    if (ts && bts) {
+      if (ts > bts) best = o;
+    } else if (String(o.date || '') >= String(best.date || '')) {
+      best = o;
+    }
+  }
+  const unit = Number(best.unit);
+  let km = Number(best.value);
+  if (!isFinite(km)) return null;
+  if (unit === 2) km = km / 1000;
+  else if (unit === 3) km = km * 1.609344;
+  else if (unit === 0) km = km * 0.0003048;
+  if (!isFinite(km) || km < 0) return null;
+  return { valueKm: Math.round(km), raw: best };
+}
+
+async function kiaSyncOdometer(showFeedback = false) {
+  const k = getKia();
+  if (!k.accessToken && !k.refreshToken) {
+    if (showFeedback) showToast('기아 커넥트에 먼저 로그인해 주세요.');
+    return;
+  }
+  if (kiaSyncOdometer._busy) return;
+  kiaSyncOdometer._busy = true;
+  try {
+    if (showFeedback) showToast('기아 커넥트에서 주행거리를 불러오는 중...');
+    if (!k.carId) {
+      const cars = await kiaLoadCars();
+      if (!cars.length) { if (showFeedback) showToast('기아 커넥트 계정에 등록된 차량이 없습니다.'); return; }
+      const picked = autoPickKiaCar(cars);
+      if (!picked) {
+        if (cars.length > 1) openKiaCarPicker(cars);
+        return;
+      }
+      k.carId = picked.carId;
+      k.carName = picked.carNickname || picked.carName || picked.carId;
+      saveState();
+    }
+    const data = await kiaApiGet(`/api/v1/car/status/${encodeURIComponent(k.carId)}/odometer`);
+    const odo = pickLatestOdometer(data);
+    if (!odo) {
+      if (data && String(data.errCode || '') === '5005') { k.consentNeeded = true; k.consentDone = false; saveState(); }
+      const msg = kiaErrorFromBody(data) || '주행거리 데이터를 찾을 수 없습니다.';
+      if (showFeedback) showToast(msg);
+      kiaRenderCard();
+      return;
+    }
+    k.lastSyncAt = Date.now();
+    k.lastOdometer = odo.valueKm;
+    k.consentDone = true;
+    k.consentNeeded = false;
+    saveState();
+    const car = getCurCar();
+    const curOdo = Number(car.odo) || 0;
+    if (odo.valueKm > 0 && odo.valueKm !== curOdo && (odo.valueKm > curOdo || !curOdo)) {
+      car.odo = odo.valueKm;
+      saveState();
+      renderAll();
+      showToast(`🚗 기아 커넥트 주행거리 반영: ${fmtNum(odo.valueKm)} km`);
+    } else if (showFeedback) {
+      showToast(`주행거리 ${fmtNum(odo.valueKm)} km (현재 기록 ${fmtNum(curOdo)} km 유지)`);
+    }
+    kiaRenderCard();
+  } catch (e) {
+    if (showFeedback) showToast('주행거리를 가져오지 못했습니다: ' + ((e && e.message) ? e.message : '네트워크 오류'));
+    kiaRenderCard();
+  } finally {
+    kiaSyncOdometer._busy = false;
+  }
+}
+
+function kiaDisconnect() {
+  const k = getKia();
+  if (!k.accessToken && !k.refreshToken) { showToast('이미 연결되어 있지 않습니다.'); return; }
+  openConfirmModal('기아 커넥트 연결 해제', '저장된 기아 로그인 토큰과 연동 차량 정보를 삭제할까요? (입력한 Client ID/Secret은 유지됩니다)', '연결 해제', async () => {
+    const tokenToRevoke = k.accessToken;
+    if (tokenToRevoke) {
+      try {
+        await kiaPostForm(`${KIA_BASE}/api/v1/user/oauth2/token`,
+          { grant_type: 'delete', access_token: tokenToRevoke, refresh_token: k.refreshToken || '' },
+          { 'Authorization': kiaBasicAuth(k) });
+      } catch (e) {}
+    }
+    k.accessToken = ''; k.refreshToken = ''; k.expiresAt = 0; k.userId = '';
+    k.carId = ''; k.carName = ''; k.cars = []; k.lastSyncAt = 0; k.lastOdometer = 0;
+    k.consentDone = false; k.consentNeeded = false; k.oauthState = ''; k.consentState = '';
+    saveState();
+    kiaRenderCard();
+    showToast('기아 커넥트 연결이 해제되었습니다.');
+  });
+}
+
+let _lastKiaAutoSync = 0;
+async function kiaAutoSync() {
+  const k = getKia();
+  if (!k.refreshToken && !k.accessToken) return;
+  const now = Date.now();
+  if (now - _lastKiaAutoSync < 5 * 60 * 1000) return;
+  _lastKiaAutoSync = now;
+  await kiaSyncOdometer(false);
+}
+
+/* =========================================================
+   오피넷(Opinet) 유가 자동 설정
+   ========================================================= */
+function opinetRenderCard() {
+  const o = getOpinet();
+  const badge = document.getElementById('opinetStatusBadge');
+  const info = document.getElementById('opinetConnInfo');
+  const el = document.getElementById('opinetApiKey');
+  if (!badge || !info) return;
+  if (el && document.activeElement !== el) el.value = o.apiKey || '';
+  const has = !!(o.apiKey && String(o.apiKey).trim());
+  badge.textContent = has ? '키 입력됨' : '키 미입력';
+  badge.className = 'perm-badge ' + (has ? 'on' : 'off');
+  if (o.lastLookup && o.lastLookup.station) {
+    info.innerHTML = `최근 조회: <strong>${escapeHtml(o.lastLookup.station)}</strong> · ${fmtNum(o.lastLookup.price)}원/L · ${fmtStamp(o.lastLookup.at)}`;
+  } else if (has) {
+    info.textContent = '주유 기록을 열면 현재 위치 근처 주유소의 실시간 유가를 자동으로 채웁니다.';
+  } else {
+    info.textContent = '오피넷 오픈API(www.opinet.co.kr)에서 발급받은 인증키를 입력해 주세요. 키는 이 휴대폰에만 저장되며 외부로 전송되지 않습니다.';
+  }
+}
+
+function saveOpinetKey() {
+  const o = getOpinet();
+  o.apiKey = (document.getElementById('opinetApiKey').value || '').trim();
+  saveState();
+  opinetRenderCard();
+}
+
+/* WGS84(위도/경도) → KATEC (오피넷 aroundAll 좌표계)
+   Bessel 1841 + 3-parameter datum shift + Korea TM (lat0=38, lon0=128, k=0.9999, x0=400000, y0=600000)
+   검증: (37.50169, 127.03282) → (314682, 544837) — 오피넷 공식 예시 좌표와 오차 1m 이내 */
+function wgs84ToKatec(lat, lon) {
+  const aB = 6377397.155, fB = 1 / 299.15, e2B = fB * (2 - fB), ep2B = e2B / (1 - e2B);
+  const aW = 6378137.0, fW = 1 / 298.257223563, e2W = fW * (2 - fW);
+  const rad = Math.PI / 180;
+  const phi = lat * rad, lam = lon * rad;
+  const Nw = aW / Math.sqrt(1 - e2W * Math.sin(phi) * Math.sin(phi));
+  let X = Nw * Math.cos(phi) * Math.cos(lam);
+  let Y = Nw * Math.cos(phi) * Math.sin(lam);
+  let Z = Nw * (1 - e2W) * Math.sin(phi);
+  X += 146.43; Y -= 507.89; Z -= 681.46;
+  const lonB = Math.atan2(Y, X);
+  const p = Math.sqrt(X * X + Y * Y);
+  let latB = Math.atan2(Z, p * (1 - e2B));
+  for (let i = 0; i < 8; i++) {
+    const Nb0 = aB / Math.sqrt(1 - e2B * Math.sin(latB) * Math.sin(latB));
+    const h = p / Math.cos(latB) - Nb0;
+    latB = Math.atan2(Z, p * (1 - e2B * Nb0 / (Nb0 + h)));
+  }
+  const lat0 = 38 * rad, lon0 = 128 * rad, k0 = 0.9999, x0 = 400000, y0 = 600000;
+  const sinP = Math.sin(latB), cosP = Math.cos(latB), tanP = Math.tan(latB);
+  const Nb = aB / Math.sqrt(1 - e2B * sinP * sinP);
+  const T = tanP * tanP, C = ep2B * cosP * cosP, A = (lonB - lon0) * cosP;
+  const e4 = e2B * e2B, e6 = e4 * e2B;
+  const M = (ph) => aB * ((1 - e2B / 4 - 3 * e4 / 64 - 5 * e6 / 256) * ph
+    - (3 * e2B / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * ph)
+    + (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * ph)
+    - (35 * e6 / 3072) * Math.sin(6 * ph));
+  const x = x0 + k0 * Nb * (A + (1 - T + C) * A * A * A / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2B) * Math.pow(A, 5) / 120);
+  const y = y0 + k0 * (M(latB) - M(lat0) + Nb * tanP * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2B) * Math.pow(A, 6) / 720));
+  return { x, y };
+}
+
+function opinetProdcd(fuelType) {
+  const t = String(fuelType || '');
+  if (t.includes('경유')) return 'D047';
+  if (t.includes('고급')) return 'B034';
+  if (t.includes('LPG') || t.includes('가스')) return 'K015';
+  return 'B027';
+}
+
+function getOpinetCache() {
+  try {
+    const raw = localStorage.getItem(OPINET_CACHE_KEY);
+    const c = raw ? JSON.parse(raw) : {};
+    return (c && typeof c === 'object') ? c : {};
+  } catch (e) { return {}; }
+}
+
+function saveOpinetCache(cache) {
+  try {
+    const now = Date.now();
+    Object.keys(cache).forEach(key => {
+      if (!cache[key] || now - (cache[key].ts || 0) > 36 * 3600 * 1000) delete cache[key];
+    });
+    localStorage.setItem(OPINET_CACHE_KEY, JSON.stringify(cache));
+  } catch (e) {}
+}
+
+async function getDevicePosition(timeoutMs = 12000) {
+  const geo = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation)
+    ? window.Capacitor.Plugins.Geolocation
+    : null;
+  if (geo) {
+    try {
+      let perm = null;
+      if (geo.checkPermissions) {
+        perm = await geo.checkPermissions();
+      }
+      const granted = perm && (perm.location === 'granted' || perm.coarseLocation === 'granted');
+      if (!granted) {
+        if (geo.requestPermissions) {
+          perm = await geo.requestPermissions({ permissions: ['location'] });
+        }
+        const nowGranted = perm && (perm.location === 'granted' || perm.coarseLocation === 'granted');
+        if (!nowGranted) throw new Error('GPS 권한이 필요합니다. 설정에서 위치 권한을 허용해 주세요.');
+      }
+      const pos = await geo.getCurrentPosition({ enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 });
+      if (!pos || !pos.coords) throw new Error('위치 정보를 받지 못했습니다.');
+      return { lat: Number(pos.coords.latitude), lon: Number(pos.coords.longitude) };
+    } catch (e) {
+      throw new Error('위치를 가져오지 못했습니다: ' + ((e && e.message) ? e.message : 'GPS 권한을 확인해 주세요.'));
+    }
+  }
+  if (navigator.geolocation) {
+    return await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: Number(p.coords.latitude), lon: Number(p.coords.longitude) }),
+        (err) => reject(new Error('위치를 가져오지 못했습니다: ' + ((err && err.message) ? err.message : 'GPS 권한을 확인해 주세요.'))),
+        { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
+      );
+    });
+  }
+  throw new Error('이 기기에서는 위치를 사용할 수 없습니다.');
+}
+
+async function httpGetText(url) {
+  const cap = getCapacitorHttp();
+  if (cap) {
+    const res = await cap.get({ url, responseType: 'text', connectTimeout: 12000, readTimeout: 20000 });
+    return { status: res.status, data: res.data };
+  }
+  const r = await fetch(url);
+  const text = await r.text();
+  return { status: r.status, data: text };
+}
+
+async function opinetAroundAll(x, y, prodcd, radius = 3000, sort = 2, force = false) {
+  const o = getOpinet();
+  if (!o.apiKey || !String(o.apiKey).trim()) throw new Error('오피넷 API 인증키를 설정 탭에서 입력해 주세요.');
+  const cache = getOpinetCache();
+  const ckey = `${Math.round(x / 200) * 200}_${Math.round(y / 200) * 200}_${prodcd}_${radius}_${todayStr()}`;
+  if (!force && cache[ckey] && Array.isArray(cache[ckey].items)) return cache[ckey].items;
+
+  const url = `https://www.opinet.co.kr/api/aroundAll.do?certkey=${encodeURIComponent(o.apiKey)}&out=json&x=${Math.round(x)}&y=${Math.round(y)}&radius=${radius}&sort=${sort}&prodcd=${prodcd}`;
+  const res = await httpGetText(url);
+  const data = parseJsonLoose(res.data);
+  if (!data || !data.RESULT) throw new Error('오피넷 응답을 해석하지 못했습니다. 인증키를 확인해 주세요.');
+  const oil = Array.isArray(data.RESULT.OIL) ? data.RESULT.OIL : null;
+  if (!oil) {
+    const msg = data.RESULT.MESSAGE || data.RESULT.message || data.RESULT.CODE || '';
+    throw new Error('오피넷 조회에 실패했습니다.' + (msg ? ` (${msg})` : ''));
+  }
+  const items = oil.map(s => ({
+    id: s.UNI_ID,
+    brand: String(s.POLL_DIV_CD || ''),
+    name: String(s.OS_NM || '').trim(),
+    price: Number(s.PRICE) || 0,
+    distance: Number(s.DISTANCE) || 0,
+    x: Number(s.GIS_X_COOR) || 0,
+    y: Number(s.GIS_Y_COOR) || 0
+  })).filter(s => s.name);
+  cache[ckey] = { ts: Date.now(), items };
+  saveOpinetCache(cache);
+  return items;
+}
+
+const OPINET_BRAND_DEFS = [
+  { key: 'GSC', codes: ['GSC'], re: /GS칼텍스|지에스칼텍스|GSCaltex|GS ?Caltex/i },
+  { key: 'SKE', codes: ['SKE'], re: /SK에너지|SK엔크린|에스케이에너지|SK ?Energy/i },
+  { key: 'SOL', codes: ['SOL'], re: /S-?OIL|에쓰오일|에스오일/i },
+  { key: 'HDO', codes: ['HDO'], re: /현대오일뱅크|HD현대오일뱅크|오일뱅크/i },
+  { key: 'NHO', codes: ['NHO'], re: /NH알뜰|농협|NH오일|NH주유/i },
+  { key: 'RTO', codes: ['RTO', 'RTE'], re: /알뜰주유소|알뜰|RTO|RTE/i }
+];
+
+function detectFuelBrand(text) {
+  const raw = String(text || '');
+  for (const b of OPINET_BRAND_DEFS) {
+    if (b.re.test(raw)) return b;
+  }
+  return null;
+}
+
+function brandMatchesItem(brandDef, item) {
+  if (!brandDef) return false;
+  return brandDef.codes.includes(String(item.brand || '').toUpperCase());
+}
+
+function normStationName(s) {
+  return String(s || '')
+    .replace(/\(주\)|\(유\)|\(사\)|㈜|주식회사/g, '')
+    .replace(/[\s().,\-_/·\[\]&+]/g, '')
+    .toLowerCase();
+}
+
+function isBrandOnlyStation(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return false;
+  let rest = raw;
+  let found = false;
+  for (const b of OPINET_BRAND_DEFS) {
+    if (b.re.test(rest)) {
+      found = true;
+      rest = rest.replace(new RegExp(b.re.source, 'gi'), ' ');
+    }
+  }
+  if (!found) return false;
+  rest = rest.replace(/\(주\)|\(유\)|\(사\)|㈜|주식회사/g, '').replace(/[\s().,\-_/·\[\]]/g, '');
+  return rest.length === 0;
+}
+
+function stripBrandAndGeneric(s) {
+  let raw = String(s || '');
+  for (const b of OPINET_BRAND_DEFS) {
+    raw = raw.replace(new RegExp(b.re.source, 'gi'), ' ');
+  }
+  let n = normStationName(raw);
+  n = n.replace(/주유소|셀프|직영|충전소|에너지|플러스|허브|가스|station/g, '');
+  return n;
+}
+
+function bigramDice(a, b) {
+  if (!a || !b || a.length < 2 || b.length < 2) return 0;
+  const grams = (s) => {
+    const arr = [];
+    for (let i = 0; i < s.length - 1; i++) arr.push(s.slice(i, i + 2));
+    return arr;
+  };
+  const ga = grams(a), gb = grams(b);
+  const used = new Array(gb.length).fill(false);
+  let hit = 0;
+  for (const g of ga) {
+    for (let i = 0; i < gb.length; i++) {
+      if (!used[i] && gb[i] === g) { used[i] = true; hit++; break; }
+    }
+  }
+  return (2 * hit) / (ga.length + gb.length);
+}
+
+function scoreStationMatch(item, stationName, brandDef) {
+  const tn = normStationName(stationName);
+  const inn = normStationName(item.name);
+  if (!tn || !inn) return 0;
+  let score = 0;
+  if (tn === inn) score = Math.max(score, 100);
+  else if (inn.includes(tn) || tn.includes(inn)) score = Math.max(score, 85);
+
+  const ca = stripBrandAndGeneric(stationName);
+  const cb = stripBrandAndGeneric(item.name);
+  if (ca.length >= 2 && cb.length >= 2) {
+    if (ca === cb) score = Math.max(score, 100);
+    else if (cb.includes(ca) || ca.includes(cb)) score = Math.max(score, 85);
+    else {
+      const ratio = bigramDice(ca, cb);
+      if (ratio >= 0.6) score = Math.max(score, Math.round(50 + ratio * 30));
+    }
+  }
+  if (score > 0) {
+    if (brandDef && brandMatchesItem(brandDef, item)) score += 15;
+    score -= Math.min(15, (Number(item.distance) || 0) / 200);
+  }
+  return score;
+}
+
+function nearestByDistance(items) {
+  return items.slice().sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
+}
+
+async function resolveOpinetStationForName(stationName, force = false) {
+  const car = getCurCar();
+  const prodcd = opinetProdcd(car.fuelType);
+  const pos = await getDevicePosition();
+  const katec = wgs84ToKatec(pos.lat, pos.lon);
+  const items = await opinetAroundAll(katec.x, katec.y, prodcd, 3000, 2, force);
+  if (!items.length) return null;
+  const text = String(stationName || '').trim();
+  const brandDef = detectFuelBrand(text);
+  const brandOnly = isBrandOnlyStation(text);
+
+  let result = null;
+  if (brandOnly && brandDef) {
+    const cands = items.filter(it => brandMatchesItem(brandDef, it));
+    if (cands.length) result = { station: nearestByDistance(cands), reason: 'brand' };
+  }
+  if (!result && text) {
+    const scored = items
+      .map(it => ({ it, score: scoreStationMatch(it, text, brandDef) }))
+      .sort((a, b) => (b.score - a.score) || ((a.it.distance || 0) - (b.it.distance || 0)));
+    if (scored[0] && scored[0].score >= 60) result = { station: scored[0].it, reason: 'name' };
+  }
+  if (!result) {
+    if (brandDef) {
+      const cands = items.filter(it => brandMatchesItem(brandDef, it));
+      if (cands.length) result = { station: nearestByDistance(cands), reason: 'brand-near' };
+    }
+  }
+  if (!result) result = { station: nearestByDistance(items), reason: 'nearest' };
+
+  const o = getOpinet();
+  o.lastLookup = { station: result.station.name, price: result.station.price, at: Date.now() };
+  saveState();
+  return result;
+}
+
+let _opinetLookupSeq = 0;
+function setRecFuelHint(msg, kind) {
+  const el = document.getElementById('recFuelPriceHint');
+  if (!el) return;
+  if (!msg) { el.textContent = ''; el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.textContent = msg;
+  el.style.color = kind === 'ok' ? 'var(--accent)' : 'var(--text-sub)';
+}
+
+async function opinetAutoFillForRecord(force = false) {
+  if (document.getElementById('recCategory').value !== 'fuel') return;
+  const o = getOpinet();
+  if (!o.apiKey || !String(o.apiKey).trim()) {
+    setRecFuelHint('오피넷 API 키를 설정 탭에 입력하면 근처 주유소 유가를 자동으로 채워줍니다.', 'muted');
+    return;
+  }
+  const seq = ++_opinetLookupSeq;
+  const stationText = (document.getElementById('recTitle').value || '').trim();
+  setRecFuelHint('현재 위치 확인 후 근처 주유소 유가를 찾는 중...', 'muted');
+  try {
+    const r = await resolveOpinetStationForName(stationText, force);
+    if (seq !== _opinetLookupSeq) return;
+    if (!r || !r.station) {
+      setRecFuelHint('반경 3km 내 주유소를 찾지 못했습니다. 단가를 직접 입력해 주세요.', 'warn');
+      return;
+    }
+    const st = r.station;
+    document.getElementById('recTitle').value = st.name;
+    if (st.price > 0) document.getElementById('recUnitPrice').value = st.price;
+    autoCalcLiters();
+    const why = r.reason === 'brand' || r.reason === 'brand-near' ? '브랜드 기준 최근접'
+      : (r.reason === 'nearest' ? '이름 매칭 실패 → 최근접' : '이름 매칭');
+    setRecFuelHint(`오피넷 실시간 ${fmtNum(st.price)}원/L · ${st.name} (${Math.round(st.distance)}m, ${why})`, 'ok');
+    opinetRenderCard();
+  } catch (e) {
+    if (seq !== _opinetLookupSeq) return;
+    setRecFuelHint(((e && e.message) ? e.message : '유가 조회 실패') + ' — 단가를 직접 입력해 주세요.', 'warn');
+  }
+}
+
+async function opinetTestNow() {
+  const o = getOpinet();
+  o.apiKey = (document.getElementById('opinetApiKey').value || '').trim();
+  saveState();
+  if (!o.apiKey) { showToast('오피넷 API 인증키를 먼저 입력해 주세요.'); return; }
+  showToast('현재 위치로 주유소를 찾는 중...');
+  try {
+    const r = await resolveOpinetStationForName('', true);
+    if (!r || !r.station) { showToast('반경 3km 내 주유소를 찾지 못했습니다.'); opinetRenderCard(); return; }
+    const st = r.station;
+    opinetRenderCard();
+    showToast(`가장 가까운 주유소: ${st.name} · ${fmtNum(st.price)}원/L (${Math.round(st.distance)}m)`);
+  } catch (e) {
+    showToast((e && e.message) ? e.message : '오피넷 조회에 실패했습니다.');
+  }
+}
+
+/* ---------- 결제 문자/알림에서 주유소(가맹점)명 추출 (Java PaymentNotificationListener와 동일 규칙) ---------- */
+function cleanMerchantText(text) {
+  let s = String(text || '');
+  s = s.replace(/\[[^\]]*\]/g, ' ');
+  s = s.replace(/(?:삼성|KB국민|신한|현대|롯데|우리|하나|NH농협|BC|씨티)\s*[0-9]{0,4}\s*(?:체크)?\s*승인/g, ' ');
+  s = s.replace(/(KB국민카드|신한카드|삼성카드|현대카드|롯데카드|우리카드|하나카드|NH농협카드|농협카드|BC카드|씨티카드|카카오뱅크|토스뱅크|케이뱅크|IBK기업은행|기업은행|우체국|수협)/g, ' ');
+  s = s.replace(/(일시불|할부|승인|결제|체크|취소|거절|누적|포인트|잔액|한도|사용내역|승인내역|결제내역|알림|Web발신|web발신)/g, ' ');
+  s = s.replace(/[0-9][0-9,]*\s*원/g, ' ');
+  s = s.replace(/\d{1,2}[\/.]\d{1,2}\s*\d{1,2}:\d{2}(?::\d{2})?/g, ' ');
+  s = s.replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ');
+  s = s.replace(/[가-힣A-Za-z]\*+[가-힣A-Za-z]?/g, ' ');
+  s = s.replace(/(^|[^0-9])[0-9]{4}(?![0-9])/g, '$1 ');
+  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/^[\-:·,]+|[\-:·,]+$/g, '').trim();
+  return s;
+}
+
+function extractMerchantFromText(text) {
+  const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    const cleaned = cleanMerchantText(line);
+    if (cleaned.length >= 2 && /[가-힣A-Za-z]/.test(cleaned)) return cleaned.slice(0, 40);
+  }
+  return '';
+}
 
 
 const GUIDE_SEEN_KEY = 'my_carbook_v1_guide_seen';
@@ -3423,6 +4424,7 @@ checkUrlAutoFuel();
 renderAll();
 refreshNativePayments(false);
 checkFirstRunGuide();
+setTimeout(() => { if (typeof kiaAutoSync === 'function') kiaAutoSync(); }, 1500);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
