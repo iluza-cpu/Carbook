@@ -523,6 +523,8 @@ jobs:
               import java.util.Iterator;
               import java.util.List;
               import java.util.Map;
+              import java.util.regex.Matcher;
+              import java.util.regex.Pattern;
 
               @CapacitorPlugin(name = "KiaOAuth")
               public class KiaOAuthPlugin extends Plugin {
@@ -824,15 +826,36 @@ jobs:
                           finishWithError("동의 요청에 실패했습니다: " + errText);
                           return;
                       }
-                      addLog("http-post: " + r.status + " loc=" + (r.location.isEmpty() ? "(none)" : pathOf(r.location)));
+                      // 2.5.3: log the Location path with query VALUES masked but parameter key presence visible (e.g. hasUserId=true).
+                      addLog("http-post: " + r.status + " loc=" + maskedLocationForLog(r.location));
 
                       if (isRedirect) {
                           if (r.location.isEmpty()) {
+                              // 2.5.3 fallback: a redirect body may carry the target query in an HTML link,
+                              // e.g. <a href="?userId=...&state=...">. Extract userId/state from it safely.
+                              String bodyQuery = extractConsentQueryFromBody(r.body);
+                              if (bodyQuery != null) {
+                                  String built = buildConsentUrl(redirectPrefix, bodyQuery);
+                                  if (built == null) built = bodyQuery;
+                                  addLog("http-post-loc-missing: query found in body");
+                                  addLog("http-post-consent-ok: userId received (redirected with query-only location)");
+                                  finishWithResult(built);
+                                  return;
+                              }
                               addLog("http-post-err: " + r.status + " body=" + masked);
                               finishWithError("동의 화면 주소가 응답에 없습니다. (HTTP " + r.status + ")");
                               return;
                           }
                           String resolved = resolveUrl(action, r.location);
+                          // 2.5.3: Kia answers an already-consented account with 302 + a query-only Location
+                          // ("?userId=<uuid>&state=<state>"). That means consent is DONE: build the completion URL
+                          // from redirectPrefix + query and resolve immediately, BEFORE the agreement-self loop check.
+                          String completeUrl = consentCompleteUrl(r.location, resolved);
+                          if (completeUrl != null) {
+                              addLog("http-post-consent-ok: userId received (redirected with query-only location)");
+                              finishWithResult(completeUrl);
+                              return;
+                          }
                           if (resolved == null) {
                               addLog("http-post-err: " + r.status + " body=" + masked);
                               finishWithError("동의 화면 주소를 해석하지 못했습니다.");
@@ -1067,6 +1090,112 @@ jobs:
                       if (rp.equals(ap)) return true;
                       if (rp.endsWith("/api/v1/car-service/terms/agreement")) return true;
                       return false;
+                  }
+
+                  // 2.5.3: masked Location for logs. Keeps the path and shows only which query keys exist (values never logged).
+                  // e.g. "?userId=9855...&state=cbt..." -> "?hasUserId=true&hasState=true"
+                  private String maskedLocationForLog(String location) {
+                      if (location == null) return "(none)";
+                      String s = location.trim();
+                      if (s.isEmpty()) return "(none)";
+                      int hash = s.indexOf('#');
+                      if (hash >= 0) s = s.substring(0, hash);
+                      int q = s.indexOf('?');
+                      String path = (q >= 0) ? s.substring(0, q) : s;
+                      if (q < 0) return path.isEmpty() ? "(empty)" : path;
+                      String query = s.substring(q + 1);
+                      StringBuilder flags = new StringBuilder();
+                      String[] parts = query.split("&");
+                      for (int i = 0; i < parts.length; i++) {
+                          String part = parts[i];
+                          if (part.isEmpty()) continue;
+                          int eq = part.indexOf('=');
+                          String k = (eq >= 0) ? part.substring(0, eq) : part;
+                          if (k.isEmpty()) continue;
+                          if (flags.length() > 0) flags.append('&');
+                          flags.append("has").append(Character.toUpperCase(k.charAt(0))).append(k.substring(1)).append("=true");
+                      }
+                      if (path.isEmpty()) {
+                          return flags.length() == 0 ? "?(query)" : "?" + flags;
+                      }
+                      return flags.length() == 0 ? path : path + "?" + flags;
+                  }
+
+                  // 2.5.3: returns the query string (starting with '?') when url has a non-empty userId parameter, else null.
+                  private String queryWithUserId(String url) {
+                      if (url == null) return null;
+                      String s = url.trim();
+                      int hash = s.indexOf('#');
+                      if (hash >= 0) s = s.substring(0, hash);
+                      int q = s.indexOf('?');
+                      if (q < 0) return null;
+                      String query = s.substring(q);
+                      return queryHasParam(query, "userId") ? query : null;
+                  }
+
+                  private boolean queryHasParam(String query, String name) {
+                      if (query == null || name == null) return false;
+                      String s = query.startsWith("?") ? query.substring(1) : query;
+                      if (s.isEmpty()) return false;
+                      String[] parts = s.split("&");
+                      for (int i = 0; i < parts.length; i++) {
+                          String part = parts[i];
+                          if (part.isEmpty()) continue;
+                          int eq = part.indexOf('=');
+                          String k = (eq >= 0) ? part.substring(0, eq) : part;
+                          String v = (eq >= 0) ? part.substring(eq + 1) : "";
+                          if (k.equals(name) && !v.isEmpty()) return true;
+                      }
+                      return false;
+                  }
+
+                  // 2.5.3: query (with '?') from the Location or its resolved URL when it carries userId, else null.
+                  private String consentQueryOf(String location, String resolved) {
+                      String q = queryWithUserId(location);
+                      if (q == null) q = queryWithUserId(resolved);
+                      return q;
+                  }
+
+                  // 2.5.3: redirectPrefix + query, e.g. https://localhost/callback + ?userId=...&state=...
+                  private String buildConsentUrl(String prefix, String query) {
+                      if (prefix == null || prefix.isEmpty()) return null;
+                      String q = (query == null) ? "" : query.trim();
+                      if (q.startsWith("?")) q = q.substring(1);
+                      if (q.isEmpty()) return prefix;
+                      if (prefix.indexOf('?') >= 0) {
+                          char last = prefix.charAt(prefix.length() - 1);
+                          return prefix + ((last == '?' || last == '&') ? "" : "&") + q;
+                      }
+                      return prefix + "?" + q;
+                  }
+
+                  // 2.5.3: completion URL when the redirect carries a userId query (already-consented account), else null.
+                  private String consentCompleteUrl(String location, String resolved) {
+                      String q = consentQueryOf(location, resolved);
+                      if (q == null) return null;
+                      String built = buildConsentUrl(redirectPrefix, q);
+                      if (built != null) return built;
+                      return (resolved != null && !resolved.isEmpty()) ? resolved : location;
+                  }
+
+                  // 2.5.3: fallback when Location is empty — pull a "?userId=..." query out of an HTML body link (e.g. <a href="?userId=...">).
+                  private String extractConsentQueryFromBody(String body) {
+                      if (body == null || body.isEmpty()) return null;
+                      String b = body.replace("&amp;", "&").replace("&#38;", "&").replace("&#x26;", "&").replace("&#X26;", "&");
+                      try {
+                          Matcher hm = Pattern.compile("(?i)href\\s*=\\s*\"([^\"]*)\"|href\\s*=\\s*'([^']*)'").matcher(b);
+                          while (hm.find()) {
+                              String cand = (hm.group(1) != null) ? hm.group(1) : hm.group(2);
+                              String q = queryWithUserId(cand);
+                              if (q != null) return q;
+                          }
+                          Matcher qm = Pattern.compile("\\?(?:[^\\s\"'<>]*&)?userId=[^\\s\"'<>]*").matcher(b);
+                          if (qm.find()) {
+                              String q = queryWithUserId(qm.group());
+                              if (q != null) return q;
+                          }
+                      } catch (Exception ignored) {}
+                      return null;
                   }
 
                   private String setCookieName(String header) {
@@ -1339,8 +1468,8 @@ jobs:
           import os, re
           gradle_path = "android/app/build.gradle"
           run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
-          ver_code = 25200 + run_num
-          ver_name = "2.5.2"
+          ver_code = 25300 + run_num
+          ver_name = "2.5.3"
           with open(gradle_path, "r", encoding="utf-8") as f:
               g = f.read()
           g = re.sub(r"versionCode\s+\d+", f"versionCode {ver_code}", g, count=1)
