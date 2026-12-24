@@ -3517,7 +3517,10 @@ document.addEventListener('visibilitychange', () => {
    Carbook 2.4 — 기아 커넥트 연동 / 오피넷 유가 자동 설정
    (API 키·토큰은 이 휴대폰의 localStorage(state)에만 저장됩니다)
    ========================================================= */
-const KIA_BASE = 'https://prd.kr-ccapi.kia.com';
+// 기아 Developers 공식 규격(2026-12 확인): 계정 API(authorize/token)는 prd, 데이터/동의 API는 개발 프로젝트용 dev 호스트를 사용합니다.
+// 같은 호스트로 섞어 부르면 데이터 API가 "The service does not have a permission to use data"를 돌려줍니다.
+const KIA_BASE = 'https://dev.kr-ccapi.kia.com';
+const KIA_ACCOUNT_BASE = 'https://prd.kr-ccapi.kia.com';
 const KIA_REDIRECT_DEFAULT = 'https://localhost/callback';
 const OPINET_CACHE_KEY = 'my_carbook_v1_opinet_cache';
 
@@ -3706,7 +3709,7 @@ function kiaApplyToken(data) {
 
 async function kiaExchangeCode(code) {
   const k = getKia();
-  const res = await kiaPostForm(`${KIA_BASE}/api/v1/user/oauth2/token`,
+  const res = await kiaPostForm(`${KIA_ACCOUNT_BASE}/api/v1/user/oauth2/token`,
     { grant_type: 'authorization_code', code, redirect_uri: k.redirectUri },
     { 'Authorization': kiaBasicAuth(k) });
   const data = res.data || {};
@@ -3719,7 +3722,7 @@ async function kiaExchangeCode(code) {
 async function kiaRefresh() {
   const k = getKia();
   if (!k.refreshToken) throw new Error('리프레시 토큰이 없습니다. 다시 로그인해 주세요.');
-  const res = await kiaPostForm(`${KIA_BASE}/api/v1/user/oauth2/token`,
+  const res = await kiaPostForm(`${KIA_ACCOUNT_BASE}/api/v1/user/oauth2/token`,
     { grant_type: 'refresh_token', refresh_token: k.refreshToken, redirect_uri: k.redirectUri },
     { 'Authorization': kiaBasicAuth(k) });
   const data = res.data || {};
@@ -3770,7 +3773,7 @@ async function kiaLogin() {
     k.oauthState = oauthState;
     k.consentState = '';
     saveState();
-    const authUrl = `${KIA_BASE}/api/v1/user/oauth2/authorize?response_type=code&client_id=${encodeURIComponent(k.clientId)}&redirect_uri=${encodeURIComponent(k.redirectUri)}&state=${encodeURIComponent(oauthState)}`;
+    const authUrl = `${KIA_ACCOUNT_BASE}/api/v1/user/oauth2/authorize?response_type=code&client_id=${encodeURIComponent(k.clientId)}&redirect_uri=${encodeURIComponent(k.redirectUri)}&state=${encodeURIComponent(oauthState)}`;
     let res;
     try {
       res = await plugin.authorize({ url: authUrl, redirectPrefix: k.redirectUri, title: '기아 커넥트 로그인' });
@@ -4034,7 +4037,7 @@ function kiaDisconnect() {
     const tokenToRevoke = k.accessToken;
     if (tokenToRevoke) {
       try {
-        await kiaPostForm(`${KIA_BASE}/api/v1/user/oauth2/token`,
+        await kiaPostForm(`${KIA_ACCOUNT_BASE}/api/v1/user/oauth2/token`,
           { grant_type: 'delete', access_token: tokenToRevoke, refresh_token: k.refreshToken || '' },
           { 'Authorization': kiaBasicAuth(k) });
       } catch (e) {}
