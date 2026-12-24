@@ -511,18 +511,26 @@ jobs:
               import com.getcapacitor.PluginMethod;
               import com.getcapacitor.annotation.CapacitorPlugin;
 
+              import java.io.ByteArrayOutputStream;
+              import java.io.InputStream;
+              import java.io.OutputStream;
+              import java.net.HttpURLConnection;
+              import java.net.URL;
               import java.net.URLEncoder;
               import java.nio.charset.StandardCharsets;
               import java.util.ArrayList;
               import java.util.Collections;
               import java.util.Iterator;
               import java.util.List;
+              import java.util.Map;
 
               @CapacitorPlugin(name = "KiaOAuth")
               public class KiaOAuthPlugin extends Plugin {
 
                   private static final int MAX_LOG_LINES = 90;
                   private static final int MAX_LOG_CHARS = 6000;
+                  private static final int POST_TIMEOUT_MS = 15000;
+                  private static final int MAX_POST_BODY_BYTES = 200000;
 
                   // 2.5: consent page diagnostics. Injected on /web/v1/car-service pages.
                   // Logs only cookie NAMES (never values), XHR/fetch status + short response snippet, JS errors, modal displays.
@@ -550,6 +558,16 @@ jobs:
                           + "window.AndroidKia&&window.AndroidKia.log('body: '+b);"
                           + "}catch(e){try{window.AndroidKia&&window.AndroidKia.log('body-err: '+e);}catch(e2){}}})();";
 
+                  // 2.5.2: result of the native consent POST (HttpURLConnection, redirects NOT followed automatically).
+                  private static class PostResult {
+                      int status = -1;
+                      String location = "";
+                      String contentType = "";
+                      String body = "";
+                      String error = "";
+                      final List<String> setCookies = new ArrayList<String>();
+                  }
+
                   private PluginCall pendingCall;
                   private Dialog dialog;
                   private WebView webView;
@@ -574,7 +592,7 @@ jobs:
                           call.reject("로그인 주소가 없습니다.");
                           return;
                       }
-                      openFlow(call, url, null, prefix, title, null);
+                      openFlow(call, url, prefix, title, null);
                   }
 
                   @PluginMethod
@@ -586,9 +604,18 @@ jobs:
                           call.reject("동의 요청 주소가 없습니다.");
                           return;
                       }
+                      final Activity activity = getActivity();
+                      if (activity == null) {
+                          call.reject("화면을 열 수 없습니다.");
+                          return;
+                      }
+                      if (pendingCall != null) {
+                          call.reject("이미 로그인 창이 열려 있습니다.");
+                          return;
+                      }
                       JSObject fields = call.getObject("fields", new JSObject());
-                      // 2.5.1: send the POST natively with WebView.postUrl (application/x-www-form-urlencoded body).
-                      // 2.5 used loadDataWithBaseURL + an HTML auto-submit form, which turned into GET /api/... on the device.
+                      // 2.5.2: send the POST ourselves with HttpURLConnection in a background thread (redirects OFF).
+                      // 2.5.1 used WebView.postUrl, but on the device the WebView then issued GET on the same URL -> 404 Cannot GET.
                       StringBuilder sb = new StringBuilder();
                       List<String> names = new ArrayList<String>();
                       if (fields != null) {
@@ -605,11 +632,34 @@ jobs:
                               } catch (Exception ignored) {}
                           }
                       }
-                      byte[] body = sb.toString().getBytes(StandardCharsets.UTF_8);
-                      openFlow(call, action, body, prefix, title, "postUrl: " + action + " fields=" + names);
+                      final String actionUrl = action;
+                      final byte[] body = sb.toString().getBytes(StandardCharsets.UTF_8);
+                      final String userAgent = normalizedUserAgent(activity);
+                      pendingCall = call;
+                      responded = false;
+                      redirectPrefix = (prefix == null) ? "" : prefix;
+                      synchronized (logs) {
+                          logs.clear();
+                      }
+                      addLog("http-post-req: POST " + actionUrl + " fields=" + names);
+                      final String safeTitle = (title == null) ? "" : title;
+                      call.setKeepAlive(true);
+
+                      new Thread(new Runnable() {
+                          @Override
+                          public void run() {
+                              final PostResult r = httpPost(actionUrl, body, userAgent);
+                              activity.runOnUiThread(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      onPostResult(activity, safeTitle, actionUrl, r);
+                                  }
+                              });
+                          }
+                      }, "KiaConsentPost").start();
                   }
 
-                  private void openFlow(final PluginCall call, final String url, final byte[] postData, String prefix, String title, String note) {
+                  private void openFlow(final PluginCall call, final String url, String prefix, String title, String note) {
                       final Activity activity = getActivity();
                       if (activity == null) {
                           call.reject("화면을 열 수 없습니다.");
@@ -633,7 +683,7 @@ jobs:
                           @Override
                           public void run() {
                               try {
-                                  showWebDialog(activity, safeTitle, url, postData);
+                                  showWebDialog(activity, safeTitle, url, null);
                               } catch (Exception e) {
                                   finishWithError("로그인 창을 열지 못했습니다: " + e.getMessage());
                               }
@@ -641,7 +691,195 @@ jobs:
                       });
                   }
 
-                  private void showWebDialog(final Activity activity, String title, String url, final byte[] postData) {
+                  // 2.5.2: the same User-Agent the WebView sends (without the "; wv" WebView marker).
+                  private String normalizedUserAgent(Activity activity) {
+                      String ua = null;
+                      try {
+                          ua = WebSettings.getDefaultUserAgent(activity);
+                      } catch (Exception ignored) {}
+                      if (ua == null || ua.isEmpty()) {
+                          try {
+                              WebView probe = new WebView(activity);
+                              ua = probe.getSettings().getUserAgentString();
+                              probe.destroy();
+                          } catch (Exception ignored) {}
+                      }
+                      if (ua == null) ua = "";
+                      if (ua.contains("; wv")) ua = ua.replace("; wv", "");
+                      return ua;
+                  }
+
+                  // 2.5.2: native POST (background thread). Never follows redirects: 302 Location is handled by the WebView loadUrl.
+                  private PostResult httpPost(String action, byte[] body, String userAgent) {
+                      PostResult r = new PostResult();
+                      HttpURLConnection conn = null;
+                      try {
+                          URL u = new URL(action);
+                          String origin = originOf(action);
+                          if (origin == null) origin = "https://prd.kr-ccapi.kia.com";
+                          conn = (HttpURLConnection) u.openConnection();
+                          conn.setRequestMethod("POST");
+                          conn.setInstanceFollowRedirects(false);
+                          conn.setConnectTimeout(POST_TIMEOUT_MS);
+                          conn.setReadTimeout(POST_TIMEOUT_MS);
+                          conn.setDoOutput(true);
+                          conn.setDoInput(true);
+                          conn.setUseCaches(false);
+                          conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+                          if (userAgent != null && !userAgent.isEmpty()) {
+                              conn.setRequestProperty("User-Agent", userAgent);
+                          }
+                          conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                          conn.setRequestProperty("Origin", origin);
+                          conn.setRequestProperty("Referer", origin + "/");
+                          try {
+                              String ck = CookieManager.getInstance().getCookie(action);
+                              if (ck != null && !ck.isEmpty()) conn.setRequestProperty("Cookie", ck);
+                          } catch (Exception ignored) {}
+                          conn.setFixedLengthStreamingMode(body.length);
+                          OutputStream os = conn.getOutputStream();
+                          try {
+                              os.write(body);
+                              os.flush();
+                          } finally {
+                              try {
+                                  os.close();
+                              } catch (Exception ignored) {}
+                          }
+
+                          r.status = conn.getResponseCode();
+                          Map<String, List<String>> hf = conn.getHeaderFields();
+                          if (hf != null) {
+                              for (Map.Entry<String, List<String>> e : hf.entrySet()) {
+                                  String k = e.getKey();
+                                  List<String> vs = e.getValue();
+                                  if (k == null || vs == null) continue;
+                                  if (k.equalsIgnoreCase("Set-Cookie")) {
+                                      r.setCookies.addAll(vs);
+                                  } else if (k.equalsIgnoreCase("Location")) {
+                                      if (!vs.isEmpty() && vs.get(0) != null) r.location = vs.get(0).trim();
+                                  } else if (k.equalsIgnoreCase("Content-Type")) {
+                                      if (!vs.isEmpty() && vs.get(0) != null) r.contentType = vs.get(0).trim();
+                                  }
+                              }
+                          }
+                          List<String> scNames = new ArrayList<String>();
+                          for (int i = 0; i < r.setCookies.size(); i++) {
+                              String n = setCookieName(r.setCookies.get(i));
+                              if (n != null && !n.isEmpty()) scNames.add(n);
+                          }
+                          addLog("set-cookie: [" + joinNames(scNames) + "]");
+
+                          InputStream is = null;
+                          try {
+                              is = (r.status >= 400) ? conn.getErrorStream() : conn.getInputStream();
+                              if (is != null) r.body = readText(is, MAX_POST_BODY_BYTES);
+                          } catch (Exception ignored) {
+                          } finally {
+                              if (is != null) {
+                                  try {
+                                      is.close();
+                                  } catch (Exception ignored) {}
+                              }
+                          }
+                      } catch (Exception e) {
+                          String m = e.getMessage();
+                          r.error = e.getClass().getSimpleName() + ((m == null || m.isEmpty()) ? "" : (": " + m));
+                      } finally {
+                          if (conn != null) {
+                              try {
+                                  conn.disconnect();
+                              } catch (Exception ignored) {}
+                          }
+                      }
+                      return r;
+                  }
+
+                  // 2.5.2: on the main thread — store cookies, then either open the consent page (302 Location) or report the result.
+                  private void onPostResult(final Activity activity, final String title, final String action, final PostResult r) {
+                      if (responded) return;
+                      String origin = originOf(action);
+                      if (origin == null) origin = "https://prd.kr-ccapi.kia.com";
+
+                      // Store every Set-Cookie header exactly as received, using the origin as the target URL, then flush.
+                      try {
+                          for (int i = 0; i < r.setCookies.size(); i++) {
+                              try {
+                                  CookieManager.getInstance().setCookie(origin, r.setCookies.get(i));
+                              } catch (Exception ignored) {}
+                          }
+                          CookieManager.getInstance().flush();
+                      } catch (Exception ignored) {}
+                      try {
+                          String ck = CookieManager.getInstance().getCookie(origin + "/web/v1/car-service");
+                          addLog("cookie@consent: " + cookieNames(ck));
+                      } catch (Exception ignored) {}
+
+                      String masked = maskSnippet(r.body, 250);
+                      boolean isRedirect = (r.status == 301 || r.status == 302 || r.status == 303 || r.status == 307 || r.status == 308);
+
+                      if (r.status < 0) {
+                          String errText = (r.error == null || r.error.isEmpty()) ? "네트워크 오류" : r.error;
+                          addLog("http-post-err: 0 body=" + maskSnippet(errText, 250));
+                          finishWithError("동의 요청에 실패했습니다: " + errText);
+                          return;
+                      }
+                      addLog("http-post: " + r.status + " loc=" + (r.location.isEmpty() ? "(none)" : pathOf(r.location)));
+
+                      if (isRedirect) {
+                          if (r.location.isEmpty()) {
+                              addLog("http-post-err: " + r.status + " body=" + masked);
+                              finishWithError("동의 화면 주소가 응답에 없습니다. (HTTP " + r.status + ")");
+                              return;
+                          }
+                          String resolved = resolveUrl(action, r.location);
+                          if (resolved == null) {
+                              addLog("http-post-err: " + r.status + " body=" + masked);
+                              finishWithError("동의 화면 주소를 해석하지 못했습니다.");
+                              return;
+                          }
+                          if (isAgreementSelf(action, resolved)) {
+                              // Never load the agreement endpoint itself with GET: it would only produce "Cannot GET" (404) again.
+                              addLog("http-post-loop: " + pathOf(resolved));
+                              addLog("http-post-err: " + r.status + " body=" + masked);
+                              finishWithError("동의 요청이 같은 주소로 되돌아왔습니다. (" + pathOf(resolved) + ")");
+                              return;
+                          }
+                          addLog("http-post-go: " + pathOf(resolved));
+                          try {
+                              showWebDialog(activity, title, resolved, null);
+                          } catch (Exception e) {
+                              finishWithError("동의 창을 열지 못했습니다: " + e.getMessage());
+                          }
+                          return;
+                      }
+
+                      if (r.status >= 200 && r.status < 300) {
+                          String base = origin + "/web/v1/car-service/";
+                          String ct = (r.contentType == null) ? "" : r.contentType.toLowerCase();
+                          addLog("http-post-body: " + masked);
+                          try {
+                              if (ct.contains("text/html")) {
+                                  showWebDialog(activity, title, base, r.body);
+                              } else {
+                                  String html = "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+                                          + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                                          + "<style>body{background:#111827;color:#e5e7eb;font-family:sans-serif;padding:16px;}"
+                                          + "pre{white-space:pre-wrap;word-break:break-all;font-size:12px;}</style></head><body><pre>"
+                                          + escapeHtml(maskSnippet(r.body, 2000)) + "</pre></body></html>";
+                                  showWebDialog(activity, title, base, html);
+                              }
+                          } catch (Exception e) {
+                              finishWithError("동의 창을 열지 못했습니다: " + e.getMessage());
+                          }
+                          return;
+                      }
+
+                      addLog("http-post-err: " + r.status + " body=" + masked);
+                      finishWithError("동의 요청이 거부되었습니다. (HTTP " + r.status + ")");
+                  }
+
+                  private void showWebDialog(final Activity activity, String title, String url, final String htmlData) {
                       final Dialog d = new Dialog(activity, android.R.style.Theme_DeviceDefault_Light_NoActionBar);
                       d.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -691,6 +929,7 @@ jobs:
                       try {
                           CookieManager.getInstance().setAcceptCookie(true);
                           CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
+                          CookieManager.getInstance().flush();
                       } catch (Exception ignored) {}
                       wv.addJavascriptInterface(new LogBridge(), "AndroidKia");
 
@@ -790,11 +1029,98 @@ jobs:
                           w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                       }
 
-                      if (postData != null) {
-                          wv.postUrl(url, postData);
+                      if (htmlData != null) {
+                          wv.loadDataWithBaseURL(url, htmlData, "text/html", "UTF-8", null);
                       } else {
+                          // 2.5.2: cookies saved from the native POST's Set-Cookie are flushed right before loading the consent page.
+                          try {
+                              CookieManager.getInstance().flush();
+                          } catch (Exception ignored) {}
                           wv.loadUrl(url);
                       }
+                  }
+
+                  private String originOf(String action) {
+                      try {
+                          URL u = new URL(action);
+                          String scheme = u.getProtocol();
+                          String host = u.getHost();
+                          int port = u.getPort();
+                          if (scheme != null && host != null) {
+                              if (port > 0 && port != u.getDefaultPort()) return scheme + "://" + host + ":" + port;
+                              return scheme + "://" + host;
+                          }
+                      } catch (Exception ignored) {}
+                      return null;
+                  }
+
+                  private String resolveUrl(String base, String location) {
+                      try {
+                          return new URL(new URL(base), location).toString();
+                      } catch (Exception ignored) {}
+                      return null;
+                  }
+
+                  private boolean isAgreementSelf(String action, String resolved) {
+                      String ap = pathOf(action);
+                      String rp = pathOf(resolved);
+                      if (rp.equals(ap)) return true;
+                      if (rp.endsWith("/api/v1/car-service/terms/agreement")) return true;
+                      return false;
+                  }
+
+                  private String setCookieName(String header) {
+                      if (header == null) return null;
+                      String s = header.trim();
+                      int semi = s.indexOf(';');
+                      if (semi >= 0) s = s.substring(0, semi);
+                      int eq = s.indexOf('=');
+                      if (eq <= 0) return null;
+                      return s.substring(0, eq).trim();
+                  }
+
+                  private String joinNames(List<String> names) {
+                      StringBuilder sb = new StringBuilder();
+                      for (int i = 0; i < names.size(); i++) {
+                          if (i > 0) sb.append(", ");
+                          sb.append(names.get(i));
+                      }
+                      return sb.toString();
+                  }
+
+                  private String readText(InputStream is, int maxBytes) {
+                      if (is == null) return "";
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[4096];
+                      int total = 0;
+                      try {
+                          int n;
+                          while ((n = is.read(buf)) > 0) {
+                              int room = maxBytes - total;
+                              if (room <= 0) break;
+                              int take = Math.min(n, room);
+                              bos.write(buf, 0, take);
+                              total += take;
+                          }
+                      } catch (Exception ignored) {}
+                      String out = "";
+                      try {
+                          out = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+                      } catch (Exception ignored) {}
+                      return out;
+                  }
+
+                  private String maskSnippet(String s, int max) {
+                      if (s == null) return "";
+                      String out = redact(s);
+                      out = out.replaceAll("\\s+", " ").trim();
+                      if (out.length() > max) out = out.substring(0, max) + "...";
+                      return out;
+                  }
+
+                  private String escapeHtml(String s) {
+                      if (s == null) return "";
+                      return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
                   }
 
                   private String pathOf(String u) {
@@ -1013,8 +1339,8 @@ jobs:
           import os, re
           gradle_path = "android/app/build.gradle"
           run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
-          ver_code = 25100 + run_num
-          ver_name = "2.5.1"
+          ver_code = 25200 + run_num
+          ver_name = "2.5.2"
           with open(gradle_path, "r", encoding="utf-8") as f:
               g = f.read()
           g = re.sub(r"versionCode\s+\d+", f"versionCode {ver_code}", g, count=1)
