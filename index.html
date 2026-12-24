@@ -1440,6 +1440,7 @@
         <button class="btn-block" style="margin-top:0;" onclick="kiaSyncOdometer(true)">🔄 주행거리 지금 가져오기</button>
         <button class="btn-block danger" style="margin-top:0;" onclick="kiaDisconnect()">연결 해제</button>
       </div>
+      <div id="kiaDebugLog" class="set-row-sub" style="display:none; margin-top:10px; padding:8px 10px; border-radius:8px; background:rgba(127,127,127,0.10); font-size:11px; line-height:1.45; word-break:break-all; white-space:pre-wrap; opacity:0.8;"></div>
     </div>
 
     <!-- Opinet Fuel Price -->
@@ -3212,6 +3213,9 @@ function buildBackupState() {
     clone.kia.expiresAt = 0;
     clone.kia.oauthState = '';
     clone.kia.consentState = '';
+    clone.kia.lastAuthNote = '';
+    clone.kia.lastLoginLog = '';
+    clone.kia.lastConsentLog = '';
   }
   if (clone.opinet && typeof clone.opinet === 'object') {
     clone.opinet.apiKey = '';
@@ -3544,7 +3548,8 @@ function getKia() {
     clientId: '', clientSecret: '', redirectUri: KIA_REDIRECT_DEFAULT,
     accessToken: '', refreshToken: '', expiresAt: 0, userId: '',
     carId: '', carName: '', cars: [], lastSyncAt: 0, lastOdometer: 0,
-    consentDone: false, consentNeeded: false, oauthState: '', consentState: ''
+    consentDone: false, consentNeeded: false, oauthState: '', consentState: '',
+    lastAuthNote: '', lastLoginLog: '', lastConsentLog: ''
   };
   Object.keys(defaults).forEach(key => {
     if (k[key] === undefined || k[key] === null) k[key] = defaults[key];
@@ -3607,6 +3612,21 @@ function kiaRenderCard() {
     info.textContent = 'Client ID/Secret을 입력하고 기아 계정으로 로그인하면 주행거리를 자동으로 가져옵니다.';
   }
   if (consentBtn) consentBtn.style.display = (connected && (!k.consentDone || k.consentNeeded)) ? 'flex' : 'none';
+  const dbg = document.getElementById('kiaDebugLog');
+  if (dbg) {
+    const parts = [];
+    if (k.lastAuthNote) parts.push('[로그인] ' + k.lastAuthNote);
+    if (k.lastConsentLog) parts.push(String(k.lastConsentLog).trim());
+    else if (k.lastLoginLog) parts.push(String(k.lastLoginLog).trim());
+    const txt = parts.join('\n').trim();
+    if (txt) {
+      dbg.textContent = txt.length > 4000 ? txt.slice(txt.length - 4000) : txt;
+      dbg.style.display = 'block';
+    } else {
+      dbg.textContent = '';
+      dbg.style.display = 'none';
+    }
+  }
 }
 
 /* ---------- Kia HTTP helpers ---------- */
@@ -3755,9 +3775,11 @@ async function kiaLogin() {
     try {
       res = await plugin.authorize({ url: authUrl, redirectPrefix: k.redirectUri, title: '기아 커넥트 로그인' });
     } catch (e) {
+      if (e && e.data && e.data.log) { k.lastLoginLog = String(e.data.log); saveState(); kiaRenderCard(); }
       showToast('로그인 창을 열지 못했습니다.');
       return;
     }
+    if (res && res.log) { k.lastLoginLog = String(res.log); saveState(); }
     if (!res || res.cancelled || !res.url) { showToast('로그인이 취소되었습니다.'); return; }
     const p = parseKiaRedirectUrl(res.url);
     if (p.error || p.error_description) {
@@ -3766,7 +3788,15 @@ async function kiaLogin() {
     }
     if (p.errCode || p.errMsg) { showToast('로그인 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode)); return; }
     if (!p.code) { showToast('기아 로그인 인가 코드를 받지 못했습니다.'); return; }
-    if (p.state && p.state !== oauthState) { showToast('로그인 상태값이 일치하지 않습니다. 다시 시도해 주세요.'); return; }
+    if (p.state && p.state !== oauthState) {
+      // 기아 Pleos 계정 동의 화면은 요청한 state와 다른 값을 돌려줍니다. (2.5: 차단하지 않고 기록만 남김)
+      console.warn('[Kia] state mismatch', { got: p.state, expected: oauthState });
+      k.lastAuthNote = 'state=' + String(p.state || '').slice(0, 120);
+      saveState();
+    } else if (k.lastAuthNote) {
+      k.lastAuthNote = '';
+      saveState();
+    }
 
     showToast('로그인 완료! 토큰을 발급받는 중...');
     try {
@@ -3805,17 +3835,21 @@ async function kiaStartConsent() {
       title: '기아 커넥트 데이터 이용 동의'
     });
   } catch (e) {
-    showToast('동의 화면을 열지 못했습니다.');
+    const elog = (e && e.data && e.data.log) ? String(e.data.log) : '';
+    if (elog) { k.lastConsentLog = elog; saveState(); kiaRenderCard(); }
+    showToast('동의 화면을 열지 못했습니다.' + (elog ? ' (동의 상세 로그가 카드 하단에 표시돼요)' : ''));
     return;
   }
+  if (res && res.log) { k.lastConsentLog = String(res.log); saveState(); }
   if (!res || res.cancelled || !res.url) {
-    showToast('동의가 취소되었습니다. 동의해야 주행거리를 가져올 수 있습니다.');
+    if (res && res.log) showToast('동의가 취소되었습니다. 동의 상세 로그가 카드 하단에 표시돼요.');
+    else showToast('동의가 취소되었습니다. 동의해야 주행거리를 가져올 수 있습니다.');
     kiaRenderCard();
     return;
   }
   const p = parseKiaRedirectUrl(res.url);
   if (p.errCode || p.errMsg) {
-    showToast('동의 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode));
+    showToast('동의 실패: ' + (kiaErrorFromBody(p) || p.errMsg || p.errCode) + (res.log ? ' (동의 상세 로그가 카드 하단에 표시돼요)' : ''));
     kiaRenderCard();
     return;
   }
@@ -3823,6 +3857,7 @@ async function kiaStartConsent() {
   k.consentDone = true;
   k.consentNeeded = false;
   k.consentState = '';
+  k.lastConsentLog = '';
   saveState();
   showToast('기아 커넥트 데이터 이용 동의 완료!');
   try {
@@ -4007,6 +4042,7 @@ function kiaDisconnect() {
     k.accessToken = ''; k.refreshToken = ''; k.expiresAt = 0; k.userId = '';
     k.carId = ''; k.carName = ''; k.cars = []; k.lastSyncAt = 0; k.lastOdometer = 0;
     k.consentDone = false; k.consentNeeded = false; k.oauthState = ''; k.consentState = '';
+    k.lastAuthNote = ''; k.lastLoginLog = ''; k.lastConsentLog = '';
     saveState();
     kiaRenderCard();
     showToast('기아 커넥트 연결이 해제되었습니다.');
