@@ -2144,7 +2144,7 @@
       </div>
       <div class="field">
         <label>누적 주행거리 (km)</label>
-        <input type="number" id="recOdo" inputmode="numeric" placeholder="현재 ODO" />
+        <input type="number" id="recOdo" inputmode="numeric" placeholder="현재 ODO" oninput="recOdoMarkDirty()" />
       </div>
     </div>
     <div id="fuelExtraFields">
@@ -3178,9 +3178,15 @@ function autoCalcLiters() {
   }
 }
 
+let _recOdoDirty = false;
+let _recOdoSession = 0;
+function recOdoMarkDirty() { _recOdoDirty = true; }
+
 function openRecordModal(presetCat = null, editId = null, prefill = null) {
   const car = getCurCar();
   const m = calcVehicleMetrics(car);
+  _recOdoDirty = false;
+  _recOdoSession++;
   document.getElementById('recEditId').value = editId || '';
   document.getElementById('recDeleteBtn').style.display = editId ? 'flex' : 'none';
 
@@ -3204,7 +3210,9 @@ function openRecordModal(presetCat = null, editId = null, prefill = null) {
     document.getElementById('recDate').value = todayStr();
     document.getElementById('recTitle').value = prefill?.station || (presetCat === 'fuel' ? 'GS칼텍스' : '');
     document.getElementById('recAmount').value = prefill?.amount || '';
-    document.getElementById('recOdo').value = prefill ? '' : (car.odo || '');
+    const odoEl = document.getElementById('recOdo');
+    odoEl.value = car.odo || '';
+    odoEl.dataset.autoVal = odoEl.value;
     document.getElementById('recUnitPrice').value = prefill?.price || m.lastFuelPrice;
     document.getElementById('recLiters').value = prefill?.liters || '';
     document.getElementById('recFullTank').checked = true;
@@ -3214,14 +3222,64 @@ function openRecordModal(presetCat = null, editId = null, prefill = null) {
   toggleFuelFields();
   if (typeof setRecFuelHint === 'function') setRecFuelHint('', 'muted');
   openModal('modalRecord');
-  if (prefill) {
+  if (prefill && !car.odo) {
     setTimeout(() => document.getElementById('recOdo').focus(), 180);
+  }
+  if (prefill && !editId) {
+    recOdoAutoUpdateFromKia(car.id, _recOdoSession);
   }
   if (!editId && document.getElementById('recCategory').value === 'fuel' && prefill && prefill.station) {
     setTimeout(() => {
       if (document.getElementById('modalRecord').classList.contains('open')) opinetAutoFillForRecord(false);
     }, 320);
   }
+}
+
+/* 결제 알림(prefill)으로 기록 모달을 열었을 때: 기아 커넥트에 연결된 차량이 현재 차량과 같으면
+   최신 주행거리를 백그라운드로 가져와, 사용자가 직접 입력·수정하지 않은 경우에만 recOdo를 갱신합니다. */
+function kiaMatchesAppCar(kia, car) {
+  if (!kia || !kia.carId || !car) return false;
+  const list = Array.isArray(kia.cars) ? kia.cars : [];
+  const kc = list.find(c => c && c.carId === kia.carId);
+  const labels = [];
+  if (kc) { if (kc.carNickname) labels.push(kc.carNickname); if (kc.carName) labels.push(kc.carName); }
+  if (kia.carName) labels.push(kia.carName);
+  const labelNorm = normStationName(labels.join(' '));
+  const carNorm = normStationName(car.name || '');
+  if (!labelNorm || !carNorm) return false;
+  if (labelNorm.includes(carNorm) || carNorm.includes(labelNorm)) return true;
+  const tokens = String(car.name || '').split(/[\s()\/,_-]+/).map(t => t.toLowerCase()).filter(t => t.length >= 2);
+  return tokens.some(t => labelNorm.includes(normStationName(t)));
+}
+
+function kiaLinkedToCurCar() {
+  const k = getKia();
+  if (!k.carId || !(k.accessToken || k.refreshToken)) return false;
+  const cars = state.cars || [];
+  if (cars.length <= 1) return true;
+  return kiaMatchesAppCar(k, getCurCar());
+}
+
+function recOdoAutoUpdateFromKia(carId, session) {
+  if (!kiaLinkedToCurCar()) return;
+  setTimeout(async () => {
+    try {
+      if (typeof kiaSyncOdometer === 'function') await kiaSyncOdometer(false);
+    } catch (e) {}
+    if (session !== _recOdoSession) return;
+    if (!document.getElementById('modalRecord').classList.contains('open')) return;
+    if (document.getElementById('recEditId').value) return;
+    if (_recOdoDirty) return;
+    const cur = getCurCar();
+    if (!cur || cur.id !== carId) return;
+    const el = document.getElementById('recOdo');
+    if (!el) return;
+    const latest = cur.odo || '';
+    if (!latest) return;
+    if (String(el.value) !== String(el.dataset.autoVal || '')) return;
+    el.value = latest;
+    el.dataset.autoVal = latest;
+  }, 200);
 }
 
 function saveRecord() {
